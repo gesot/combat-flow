@@ -37,7 +37,7 @@ public partial class CombatComboController : Node
     [Export(PropertyHint.Range, "0,1,0.01,or_greater,suffix:s")] public float BufferTime { get; set; } = 0.25f;
 
     /// <summary>How long after an attack ends the next press still continues the combo.</summary>
-    [Export(PropertyHint.Range, "0,2,0.01,or_greater,suffix:s")] public float ComboResetTime { get; set; } = 0.35f;
+    [Export(PropertyHint.Range, "0,2,0.01,or_greater,suffix:s")] public float ComboResetTime { get; set; } = 0.15f;
 
     /// <summary>Lets the last attack chain straight back into the first.</summary>
     [Export] public bool LoopCombo { get; set; }

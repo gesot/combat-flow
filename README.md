@@ -157,7 +157,7 @@ Combo.AttackStarted += attack => PlaySwingSound();
 | `Hitbox`, `Sprite` or `Player` | What to drive. `Sprite` wins if both are set |
 | `PlayerFps` (12) | Turns AnimationPlayer time into frame numbers |
 | `BufferTime` (0.25) | How long an early press is remembered |
-| `ComboResetTime` (0.35) | How long after an attack ends the combo can continue |
+| `ComboResetTime` (0.15) | How long after an attack ends the combo can continue |
 | `LoopCombo` (off) | Lets the last attack chain into the first |
 | `RequestAttack()` | Call on button press |
 | `PlayAttack(attack)` | One-off attack. Ends the combo. Returns false if it cannot play |
