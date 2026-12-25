@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/DemoArena.cs" id="arena"]
+[ext_resource type="Script" path="res://demo/DemoSounds.cs" id="sounds"]
+[ext_resource type="Script" path="res://addons/combat_flow/CombatHitbox.cs" id="hitbox"]
+[ext_resource type="Texture2D" path="res://demo/assets/spikes.png" id="spikes_png"]
+[ext_resource type="Resource" path="res://demo/attacks/spikes.tres" id="spike_attack"]
+[ext_resource type="PackedScene" path="res://demo/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://demo/enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://demo/dummy.tscn" id="dummy"]
+[ext_resource type="PackedScene" path="res://demo/crate.tscn" id="crate"]
+
+[sub_resource type="RectangleShape2D" id="spikes"]
+size = Vector2(84, 20)
+
+[sub_resource type="RectangleShape2D" id="Ground"]
+size = Vector2(1040, 130)
+
+[sub_resource type="RectangleShape2D" id="Platform"]
+size = Vector2(190, 18)
+
+[sub_resource type="RectangleShape2D" id="LeftWall"]
+size = Vector2(40, 900)
+
+[sub_resource type="RectangleShape2D" id="RightWall"]
+size = Vector2(40, 900)
+
+[node name="Arena" type="Node2D"]
+script = ExtResource("arena")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(480, 270)
+
+[node name="Sky" type="ColorRect" parent="."]
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 1000.0
+offset_bottom = 580.0
+mouse_filter = 2
+color = Color(0.161, 0.157, 0.263, 1)
+
+[node name="Tower0" type="ColorRect" parent="."]
+offset_left = 60.0
+offset_top = 150.0
+offset_right = 180.0
+offset_bottom = 460.0
+mouse_filter = 2
+color = Color(0.2, 0.196, 0.325, 1)
+
+[node name="Tower1" type="ColorRect" parent="."]
+offset_left = 260.0
+offset_top = 90.0
+offset_right = 410.0
+offset_bottom = 460.0
+mouse_filter = 2
+color = Color(0.2, 0.196, 0.325, 1)
+
+[node name="Tower2" type="ColorRect" parent="."]
+offset_left = 520.0
+offset_top = 170.0
+offset_right = 630.0
+offset_bottom = 460.0
+mouse_filter = 2
+color = Color(0.2, 0.196, 0.325, 1)
+
+[node name="Tower3" type="ColorRect" parent="."]
+offset_left = 730.0
+offset_top = 110.0
+offset_right = 870.0
+offset_bottom = 460.0
+mouse_filter = 2
+color = Color(0.2, 0.196, 0.325, 1)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Ground"]
+position = Vector2(480, 515)
+shape = SubResource("Ground")
+
+[node name="Fill" type="ColorRect" parent="Ground"]
+offset_left = -40.0
+offset_top = 450.0
+offset_right = 1000.0
+offset_bottom = 580.0
+mouse_filter = 2
+color = Color(0.29, 0.271, 0.42, 1)
+
+[node name="Top" type="ColorRect" parent="Ground"]
+offset_left = -40.0
+offset_top = 450.0
+offset_right = 1000.0
+offset_bottom = 456.0
+mouse_filter = 2
+color = Color(0.47, 0.44, 0.63, 1)
+
+[node name="Platform" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Platform"]
+position = Vector2(95, 344)
+shape = SubResource("Platform")
+
+[node name="Fill" type="ColorRect" parent="Platform"]
+offset_left = 0.0
+offset_top = 335.0
+offset_right = 190.0
+offset_bottom = 353.0
+mouse_filter = 2
+color = Color(0.29, 0.271, 0.42, 1)
+
+[node name="Top" type="ColorRect" parent="Platform"]
+offset_left = 0.0
+offset_top = 335.0
+offset_right = 190.0
+offset_bottom = 341.0
+mouse_filter = 2
+color = Color(0.47, 0.44, 0.63, 1)
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="LeftWall"]
+position = Vector2(-20, 150)
+shape = SubResource("LeftWall")
+
+[node name="Fill" type="ColorRect" parent="LeftWall"]
+offset_left = -40.0
+offset_top = -300.0
+offset_right = 0.0
+offset_bottom = 600.0
+mouse_filter = 2
+color = Color(0.29, 0.271, 0.42, 1)
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="RightWall"]
+position = Vector2(980, 150)
+shape = SubResource("RightWall")
+
+[node name="Fill" type="ColorRect" parent="RightWall"]
+offset_left = 960.0
+offset_top = -300.0
+offset_right = 1000.0
+offset_bottom = 600.0
+mouse_filter = 2
+color = Color(0.29, 0.271, 0.42, 1)
+
+[node name="Crate1" parent="." instance=ExtResource("crate")]
+position = Vector2(55, 335)
+
+[node name="Crate2" parent="." instance=ExtResource("crate")]
+position = Vector2(105, 335)
+
+[node name="Crate3" parent="." instance=ExtResource("crate")]
+position = Vector2(80, 293)
+
+[node name="Dummy" parent="." instance=ExtResource("dummy")]
+position = Vector2(430, 450)
+
+[node name="Spikes" type="Area2D" parent="."]
+position = Vector2(905, 450)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("hitbox")
+DefaultAttack = ExtResource("spike_attack")
+StartActive = true
+RehitInterval = 0.6
+
+[node name="Shape" type="CollisionShape2D" parent="Spikes"]
+position = Vector2(0, -12)
+shape = SubResource("spikes")
+
+[node name="Sprite" type="Sprite2D" parent="Spikes"]
+position = Vector2(0, -15)
+texture = ExtResource("spikes_png")
+
+[node name="Enemy" parent="." node_paths=PackedStringArray("Target") instance=ExtResource("enemy")]
+position = Vector2(760, 450)
+Target = NodePath("../Player")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(300, 450)
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("sounds")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 478.0
+offset_right = 940.0
+offset_bottom = 530.0
+text = "Move  A D / arrows / stick      Jump  Space / A button      Attack  J or X / X button
+Press attack three times for the combo. Knock the red one into the spikes!"
+horizontal_alignment = 1
+
+[node name="Toggles" type="HBoxContainer" parent="UI"]
+offset_left = 180.0
+offset_top = 10.0
+offset_right = 780.0
+offset_bottom = 44.0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Hitstop" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "1  Hitstop"
+
+[node name="Knockback" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "2  Knockback"
+
+[node name="Buffer" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "3  Input buffer"

@@ -1,0 +1,85 @@
+#nullable enable
+using CombatFlow;
+using Godot;
+
+// Walks to the player and swings. Uses the same addon nodes as the player.
+public partial class DemoEnemy : CharacterBody2D
+{
+    [Export] public Node2D? Target { get; set; }
+    [Export] public float Speed { get; set; } = 105f;
+    [Export] public float SightRange { get; set; } = 400f;
+    [Export] public float AttackRange { get; set; } = 62f;
+    [Export] public float AttackPause { get; set; } = 1.1f;
+
+    private AnimatedSprite2D _sprite = null!;
+    private CombatHitbox _hitbox = null!;
+    private CombatHealth _health = null!;
+    private CombatComboController _combo = null!;
+    private CombatKnockback _knockback = null!;
+    private Vector2 _spawn;
+    private float _hitboxX;
+    private double _pause;
+
+    public override void _Ready()
+    {
+        _sprite = GetNode<AnimatedSprite2D>("Sprite");
+        _hitbox = GetNode<CombatHitbox>("Hitbox");
+        _health = GetNode<CombatHealth>("Health");
+        _combo = GetNode<CombatComboController>("Combo");
+        _knockback = GetNode<CombatKnockback>("Knockback");
+        _spawn = Position;
+        _hitboxX = _hitbox.Position.X;
+        _combo.AttackFinished += (_, _) => _pause = AttackPause;
+        _combo.AttackStarted += _ => _pause = AttackPause;
+        _health.Died += _ => Respawn();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        Vector2 velocity = Velocity;
+        velocity.Y += 1500f * (float)delta;
+        _pause -= delta;
+
+        bool canAct = !_knockback.IsStunned && !_health.IsDead;
+        float move = 0f;
+        if (canAct && !_combo.IsAttacking && Target != null)
+        {
+            Vector2 gap = Target.GlobalPosition - GlobalPosition;
+            if (gap.Length() < SightRange)
+            {
+                Face(gap.X);
+                if (Mathf.Abs(gap.X) > AttackRange)
+                    move = Mathf.Sign(gap.X);
+                else if (_pause <= 0.0 && Mathf.Abs(gap.Y) < 60f)
+                    _combo.RequestAttack();
+            }
+        }
+
+        velocity.X = Mathf.MoveToward(velocity.X, move * Speed, (canAct ? 1400f : 500f) * (float)delta);
+        Velocity = velocity;
+        MoveAndSlide();
+
+        if (!_combo.IsAttacking)
+            _sprite.Play(!canAct ? "hurt" : move != 0f ? "run" : "idle");
+    }
+
+    private void Face(float direction)
+    {
+        bool left = direction < 0f;
+        _sprite.FlipH = left;
+        _hitbox.Position = new Vector2(left ? -_hitboxX : _hitboxX, _hitbox.Position.Y);
+    }
+
+    private async void Respawn()
+    {
+        _combo.Cancel();
+        Tween tween = CreateTween();
+        tween.TweenProperty(this, "modulate:a", 0f, 0.7);
+        tween.TweenInterval(1.0);
+        await ToSignal(tween, Tween.SignalName.Finished);
+        Position = _spawn;
+        Velocity = Vector2.Zero;
+        Modulate = Colors.White;
+        _health.Revive();
+    }
+}

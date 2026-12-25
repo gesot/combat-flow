@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CombatAttack" format=3]
+
+[ext_resource type="Script" path="res://addons/combat_flow/CombatAttack.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+Animation = &""
+ActiveStart = 0
+ActiveEnd = 0
+ChainFrom = -1
+Damage = 1
+Knockback = Vector2(260, -380)
+Hitstun = 0.35
+Hitstop = 0.05
