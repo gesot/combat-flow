@@ -13,21 +13,22 @@
 [ext_resource type="Resource" path="res://demo/attacks/enemy_swing.tres" id="a1"]
 
 [sub_resource type="RectangleShape2D" id="body"]
-size = Vector2(24, 68)
+size = Vector2(30, 72)
 
 [sub_resource type="RectangleShape2D" id="swing"]
-size = Vector2(74, 74)
+size = Vector2(116, 110)
 
 [node name="Enemy" type="CharacterBody2D" groups=["character"]]
 collision_layer = 2
 script = ExtResource("enemy")
 
 [node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -34)
+position = Vector2(0, -36)
 shape = SubResource("body")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
-position = Vector2(0, -52)
+position = Vector2(0, -80)
+scale = Vector2(2, 2)
 sprite_frames = ExtResource("frames")
 animation = &"idle"
 autoplay = "idle"
@@ -43,11 +44,11 @@ script = ExtResource("hurtbox")
 Team = 2
 
 [node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
-position = Vector2(0, -34)
+position = Vector2(0, -36)
 shape = SubResource("body")
 
 [node name="Hitbox" type="Area2D" parent="."]
-position = Vector2(46, -42)
+position = Vector2(58, -56)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("hitbox")

@@ -8,7 +8,7 @@ public partial class DemoEnemy : CharacterBody2D
     [Export] public Node2D? Target { get; set; }
     [Export] public float Speed { get; set; } = 105f;
     [Export] public float SightRange { get; set; } = 400f;
-    [Export] public float AttackRange { get; set; } = 62f;
+    [Export] public float AttackRange { get; set; } = 92f;
     [Export] public float AttackPause { get; set; } = 1.1f;
 
     /// <summary>When off, he stands still and can be used as a second training dummy.</summary>
@@ -73,7 +73,7 @@ public partial class DemoEnemy : CharacterBody2D
         MoveAndSlide();
 
         if (!_combo.IsAttacking)
-            _sprite.Play(!canAct ? "hurt" : move != 0f ? "run" : "idle");
+            _sprite.Play(_health.IsDead ? "death" : !canAct ? "hurt" : move != 0f ? "run" : "idle");
     }
 
     private void Face(float direction)
@@ -87,8 +87,9 @@ public partial class DemoEnemy : CharacterBody2D
     {
         _combo.Cancel();
         Tween tween = CreateTween();
-        tween.TweenProperty(this, "modulate:a", 0f, 0.7);
-        tween.TweenInterval(1.0);
+        tween.TweenInterval(0.9);
+        tween.TweenProperty(this, "modulate:a", 0f, 0.4);
+        tween.TweenInterval(0.6);
         await ToSignal(tween, Tween.SignalName.Finished);
         Position = _spawn;
         Velocity = Vector2.Zero;

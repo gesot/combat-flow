@@ -241,5 +241,5 @@ dedicated layer for hurtboxes avoids needless overlap checks.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The demo's art and sounds are original and covered
-by the same license.
+Code and sounds: MIT, see [LICENSE](LICENSE). Demo art: CC0, by Luiz Melo and
+Ansimuz, see [CREDITS](csharp/demo/assets/CREDITS.md).

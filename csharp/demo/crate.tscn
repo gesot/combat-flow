@@ -8,20 +8,22 @@
 [ext_resource type="Script" path="res://demo/DemoSounds.cs" id="sounds"]
 
 [sub_resource type="RectangleShape2D" id="box"]
-size = Vector2(42, 42)
+size = Vector2(52, 52)
 
 [node name="Crate" type="StaticBody2D"]
 script = ExtResource("prop")
 RespawnTime = 4.0
+DebrisColor = Color(0.55, 0.33, 0.25, 1)
 
 [node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -21)
+position = Vector2(0, -26)
 shape = SubResource("box")
 
 [node name="Visual" type="Node2D" parent="."]
 
 [node name="Sprite" type="Sprite2D" parent="Visual"]
-position = Vector2(0, -21)
+position = Vector2(0, -26)
+scale = Vector2(1.5, 1.5)
 texture = ExtResource("texture")
 
 [node name="Health" type="Node" parent="."]
@@ -34,7 +36,7 @@ collision_mask = 0
 script = ExtResource("hurtbox")
 
 [node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
-position = Vector2(0, -21)
+position = Vector2(0, -26)
 shape = SubResource("box")
 
 [node name="Flash" type="Node" parent="." node_paths=PackedStringArray("Target")]

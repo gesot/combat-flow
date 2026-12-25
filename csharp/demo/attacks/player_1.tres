@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 Animation = &"attack_1"
-ActiveStart = 1
-ActiveEnd = 2
-ChainFrom = 4
+ActiveStart = 3
+ActiveEnd = 4
+ChainFrom = 5
 Damage = 1
 Knockback = Vector2(110, 0)
 Hitstun = 0.28

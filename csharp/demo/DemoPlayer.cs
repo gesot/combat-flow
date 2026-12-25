@@ -85,7 +85,7 @@ public partial class DemoPlayer : CharacterBody2D
         if (direction != 0f)
             Face(direction);
         if (IsOnFloor())
-            Velocity = new Vector2(_facing * (attack.Damage > 1 ? 420f : 260f), Velocity.Y);
+            Velocity = new Vector2(_facing * (attack.Damage > 1 ? 260f : 130f), Velocity.Y);
         _sounds.Play("swing", attack.Damage > 1 ? 0.75f : 1f);
     }
 
@@ -99,13 +99,15 @@ public partial class DemoPlayer : CharacterBody2D
     private void UpdateAnimation(float direction)
     {
         // Blink while invulnerable after being hurt.
-        bool blink = _health.IsInvulnerable && Time.GetTicksMsec() / 70 % 2 == 0;
+        bool blink = !_health.IsDead && _health.IsInvulnerable && Time.GetTicksMsec() / 70 % 2 == 0;
         _sprite.SelfModulate = new Color(1f, 1f, 1f, blink ? 0.35f : 1f);
 
         // Combat Flow: the combo owns the animation during an attack.
         if (_combo.IsAttacking)
             return;
-        if (_knockback.IsStunned || _health.IsDead)
+        if (_health.IsDead)
+            _sprite.Play("death");
+        else if (_knockback.IsStunned)
             _sprite.Play("hurt");
         else if (!IsOnFloor())
             _sprite.Play(Velocity.Y < 0f ? "jump" : "fall");
@@ -116,7 +118,7 @@ public partial class DemoPlayer : CharacterBody2D
     private async void Respawn()
     {
         _combo.Cancel();
-        await ToSignal(GetTree().CreateTimer(1.2), SceneTreeTimer.SignalName.Timeout);
+        await ToSignal(GetTree().CreateTimer(1.5), SceneTreeTimer.SignalName.Timeout);
         if (!IsInsideTree())
             return;
         Position = _spawn;

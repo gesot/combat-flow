@@ -4,24 +4,26 @@ using Godot;
 // Small throwaway visuals for the demo.
 public static class DemoEffects
 {
-    private static readonly Texture2D SparkTexture = GD.Load<Texture2D>("res://demo/assets/spark.png");
-
     public static void Spark(Node parent, Vector2 position, bool heavy)
     {
-        float size = heavy ? 1.7f : 0.9f;
-        var spark = new Sprite2D
+        int count = heavy ? 14 : 7;
+        for (int i = 0; i < count; i++)
         {
-            Texture = SparkTexture,
-            Rotation = (float)GD.RandRange(0.0, Mathf.Tau),
-            Scale = Vector2.One * size * 0.5f,
-            ZIndex = 10,
-        };
-        parent.AddChild(spark);
-        spark.GlobalPosition = position;
-        Tween tween = spark.CreateTween();
-        tween.TweenProperty(spark, "scale", Vector2.One * size, 0.04);
-        tween.TweenProperty(spark, "scale", Vector2.Zero, 0.12);
-        tween.TweenCallback(Callable.From(spark.QueueFree));
+            float size = GD.Randf() < 0.4f ? 6f : 4f;
+            var pixel = new Polygon2D
+            {
+                Color = i % 3 == 0 ? new Color("ffb873") : new Color("fafaff"),
+                Polygon = new[] { new Vector2(-size, -size) / 2f, new Vector2(size, -size) / 2f, new Vector2(size, size) / 2f, new Vector2(-size, size) / 2f },
+                ZIndex = 10,
+            };
+            parent.AddChild(pixel);
+            pixel.GlobalPosition = position;
+            Vector2 fly = Vector2.FromAngle((float)GD.RandRange(0.0, Mathf.Tau)) * (float)GD.RandRange(20.0, heavy ? 95.0 : 55.0);
+            Tween tween = pixel.CreateTween();
+            tween.TweenProperty(pixel, "position", pixel.Position + fly, 0.22).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
+            tween.TweenProperty(pixel, "scale", Vector2.Zero, 0.1);
+            tween.TweenCallback(Callable.From(pixel.QueueFree));
+        }
     }
 
     public static void Debris(Node parent, Vector2 position, Vector2 push, Color color)

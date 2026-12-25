@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxnhf46xts16i"
-path="res://.godot/imported/spark.png-33371d325f3fd0a2c1bacc1b2df9f5f3.ctex"
+uid="uid://dac3kpyotiakh"
+path="res://.godot/imported/barrel.png-c5d831317a645212f939bd4edde41b7a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://demo/assets/spark.png"
-dest_files=["res://.godot/imported/spark.png-33371d325f3fd0a2c1bacc1b2df9f5f3.ctex"]
+source_file="res://demo/assets/barrel.png"
+dest_files=["res://.godot/imported/barrel.png-c5d831317a645212f939bd4edde41b7a.ctex"]
 
 [params]
 
