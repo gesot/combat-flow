@@ -1,19 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ceyckklkm7nl"]
 
-[ext_resource type="Script" path="res://demo/DemoPlayer.cs" id="player"]
-[ext_resource type="SpriteFrames" path="res://demo/assets/player_frames.tres" id="frames"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatHealth.cs" id="health"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatHurtbox.cs" id="hurtbox"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatHitbox.cs" id="hitbox"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatComboController.cs" id="combo"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatKnockback.cs" id="knockback"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatFlash.cs" id="flash"]
-[ext_resource type="Script" path="res://demo/DemoSounds.cs" id="sounds"]
-[ext_resource type="Script" path="res://demo/DemoHealthBar.cs" id="bar"]
-[ext_resource type="Script" path="res://addons/combat_flow/CombatAttack.cs" id="attack"]
 [ext_resource type="Resource" path="res://demo/attacks/player_1.tres" id="a1"]
 [ext_resource type="Resource" path="res://demo/attacks/player_2.tres" id="a2"]
 [ext_resource type="Resource" path="res://demo/attacks/player_3.tres" id="a3"]
+[ext_resource type="Script" uid="uid://ynwjaegjmg8e" path="res://addons/combat_flow/CombatAttack.cs" id="attack"]
+[ext_resource type="Script" uid="uid://c8kkx3o5q783k" path="res://demo/DemoHealthBar.cs" id="bar"]
+[ext_resource type="Script" uid="uid://b6ogbaodegefu" path="res://addons/combat_flow/CombatComboController.cs" id="combo"]
+[ext_resource type="Script" uid="uid://djldjpct3o7yq" path="res://addons/combat_flow/CombatFlash.cs" id="flash"]
+[ext_resource type="SpriteFrames" uid="uid://b8e4mm8qd10rw" path="res://demo/assets/player_frames.tres" id="frames"]
+[ext_resource type="Script" uid="uid://1j1xw0hf34" path="res://addons/combat_flow/CombatHealth.cs" id="health"]
+[ext_resource type="Script" uid="uid://chpid4s5fkfba" path="res://addons/combat_flow/CombatHitbox.cs" id="hitbox"]
+[ext_resource type="Script" uid="uid://dhwgur2mtk4wm" path="res://addons/combat_flow/CombatHurtbox.cs" id="hurtbox"]
+[ext_resource type="Script" uid="uid://dvyutiuksjc4k" path="res://addons/combat_flow/CombatKnockback.cs" id="knockback"]
+[ext_resource type="Script" uid="uid://qsmd5mgik883" path="res://demo/DemoPlayer.cs" id="player"]
+[ext_resource type="Script" uid="uid://dcxsvcigr2g3c" path="res://demo/DemoSounds.cs" id="sounds"]
 
 [sub_resource type="RectangleShape2D" id="body"]
 size = Vector2(30, 72)
@@ -24,70 +24,72 @@ size = Vector2(132, 120)
 [sub_resource type="RectangleShape2D" id="heavy"]
 size = Vector2(122, 110)
 
-[node name="Player" type="CharacterBody2D" groups=["character"]]
+[node name="Player" type="CharacterBody2D" unique_id=1390118642 groups=["character"]]
 collision_layer = 2
 script = ExtResource("player")
 
-[node name="Shape" type="CollisionShape2D" parent="."]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=882638997]
 position = Vector2(0, -36)
 shape = SubResource("body")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="."]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=2103343010]
 position = Vector2(0, -80)
 scale = Vector2(2, 2)
 sprite_frames = ExtResource("frames")
-animation = &"idle"
+animation = &"attack_1"
 autoplay = "idle"
+frame = 5
+frame_progress = 1.0
 
-[node name="Health" type="Node" parent="."]
+[node name="Health" type="Node" parent="." unique_id=1950460742]
 script = ExtResource("health")
 MaxHealth = 8
 InvulnerabilityTime = 0.9
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=855217729]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("hurtbox")
 Team = 1
 
-[node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
+[node name="Shape" type="CollisionShape2D" parent="Hurtbox" unique_id=1158390606]
 position = Vector2(0, -36)
 shape = SubResource("body")
 
-[node name="Hitbox" type="Area2D" parent="."]
+[node name="Hitbox" type="Area2D" parent="." unique_id=274634361]
 position = Vector2(58, -56)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("hitbox")
 Team = 1
 
-[node name="LightShape" type="CollisionShape2D" parent="Hitbox"]
+[node name="LightShape" type="CollisionShape2D" parent="Hitbox" unique_id=1225754446]
 position = Vector2(4, 0)
 shape = SubResource("light")
 
-[node name="HeavyShape" type="CollisionShape2D" parent="Hitbox"]
+[node name="HeavyShape" type="CollisionShape2D" parent="Hitbox" unique_id=713855589]
 position = Vector2(3, 0)
 shape = SubResource("heavy")
 disabled = true
 
-[node name="Combo" type="Node" parent="." node_paths=PackedStringArray("Hitbox", "Sprite")]
+[node name="Combo" type="Node" parent="." unique_id=191317670 node_paths=PackedStringArray("Hitbox", "Sprite")]
 script = ExtResource("combo")
 Attacks = Array[ExtResource("attack")]([ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 Hitbox = NodePath("../Hitbox")
 Sprite = NodePath("../Sprite")
 
-[node name="Knockback" type="Node" parent="." node_paths=PackedStringArray("ComboController")]
+[node name="Knockback" type="Node" parent="." unique_id=1088672839 node_paths=PackedStringArray("ComboController")]
 script = ExtResource("knockback")
 ComboController = NodePath("../Combo")
 
-[node name="Flash" type="Node" parent="." node_paths=PackedStringArray("Target")]
+[node name="Flash" type="Node" parent="." unique_id=1707357548 node_paths=PackedStringArray("Target")]
 script = ExtResource("flash")
 Target = NodePath("../Sprite")
 
-[node name="Sounds" type="Node" parent="."]
+[node name="Sounds" type="Node" parent="." unique_id=288800302]
 script = ExtResource("sounds")
 
-[node name="HealthBar" type="Node2D" parent="." node_paths=PackedStringArray("Health")]
+[node name="HealthBar" type="Node2D" parent="." unique_id=1053752148 node_paths=PackedStringArray("Health")]
 position = Vector2(0, -98)
 script = ExtResource("bar")
 Health = NodePath("../Health")
