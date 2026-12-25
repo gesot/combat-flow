@@ -65,6 +65,9 @@ public partial class DemoPlayer : CharacterBody2D
         if (_combo.IsAttacking && IsOnFloor())
             direction = 0f;
         float acceleration = canAct ? 2200f : 500f;
+        // Turn around almost at once, instead of sliding backwards.
+        if (canAct && direction * velocity.X < 0f)
+            velocity.X = 0f;
         velocity.X = Mathf.MoveToward(velocity.X, direction * Speed, acceleration * (float)delta);
 
         Velocity = velocity;
