@@ -7,7 +7,7 @@ using Godot;
 // marked with "Combat Flow".
 public partial class DemoPlayer : CharacterBody2D
 {
-    [Export] public float Speed { get; set; } = 260f;
+    [Export] public float Speed { get; set; } = 300f;
     [Export] public float JumpVelocity { get; set; } = -640f;
     [Export] public float Gravity { get; set; } = 1500f;
 
