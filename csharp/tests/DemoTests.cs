@@ -19,9 +19,9 @@ public static class DemoTests
 
     private static async Task Press(TestContext t, string action, int ticks)
     {
-        Input.ActionPress(action);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
         await t.Physics(ticks);
-        Input.ActionRelease(action);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
         await t.Physics(1);
     }
 
@@ -84,6 +84,53 @@ public static class DemoTests
         await t.Physics(300);
         foreach (string name in new[] { "Player", "Enemy", "Dummy", "Crate1" })
             t.Check(!arena.GetNode<CombatHealth>($"{name}/Health").IsDead, $"{name} came back");
+    }
+
+    public static async Task ClickAndKeysAttack(TestContext t)
+    {
+        var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+        var combo = arena.GetNode<CombatComboController>("Player/Combo");
+        await t.Physics(3);
+        foreach (InputEvent press in new InputEvent[]
+        {
+            new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = new Vector2(480, 300), GlobalPosition = new Vector2(480, 300) },
+            new InputEventKey { PhysicalKeycode = Key.Z, Pressed = true },
+            new InputEventKey { PhysicalKeycode = Key.J, Pressed = true },
+            new InputEventKey { PhysicalKeycode = Key.X, Pressed = true },
+        })
+        {
+            combo.Cancel();
+            t.Tree.Root.PushInput(press);
+            t.Check(combo.IsAttacking, $"attacks with {press.AsText()}");
+            await t.Physics(1);
+        }
+        combo.Cancel();
+        Vector2 toggle = arena.GetNode<CheckButton>("%Hitstop").GetGlobalRect().GetCenter();
+        t.Tree.Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = toggle, GlobalPosition = toggle }, true);
+        t.Check(!combo.IsAttacking, "clicking a switch does not attack");
+        t.Tree.Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = toggle, GlobalPosition = toggle }, true);
+        t.Check(!arena.GetNode<CheckButton>("%Hitstop").ButtonPressed, "the switch was clicked");
+        await t.Physics(1);
+    }
+
+    // Knocked into the spikes with the player far away: take a hit or two, then get out.
+    public static async Task EnemyEscapesSpikes(TestContext t)
+    {
+        foreach (float x in new[] { 870f, 900f, 940f })
+        {
+            var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+            var enemy = arena.GetNode<CharacterBody2D>("Enemy");
+            var health = arena.GetNode<CombatHealth>("Enemy/Health");
+            int hits = 0, deaths = 0;
+            health.Damaged += _ => hits++;
+            health.Died += _ => deaths++;
+            await t.Physics(3);
+            enemy.Position = new Vector2(x, 449);
+            await t.Physics(600);
+            t.Check(hits is 1 or 2 && deaths == 0, $"from {x}: {hits} hits, {deaths} deaths, now at {enemy.Position.X:0}");
+            arena.QueueFree();
+            await t.Physics(2);
+        }
     }
 
     public static async Task PlayerCanReachCrates(TestContext t)

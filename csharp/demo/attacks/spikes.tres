@@ -9,6 +9,6 @@ ActiveStart = 0
 ActiveEnd = 0
 ChainFrom = -1
 Damage = 1
-Knockback = Vector2(260, -380)
+Knockback = Vector2(360, -380)
 Hitstun = 0.35
 Hitstop = 0.05

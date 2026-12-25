@@ -49,10 +49,6 @@ public partial class DemoPlayer : CharacterBody2D
 
         if (canAct)
         {
-            // Combat Flow: press at any time. Early presses are remembered.
-            if (Input.IsActionJustPressed("attack"))
-                _combo.RequestAttack();
-
             if (Input.IsActionJustPressed("jump") && IsOnFloor() && !_combo.IsAttacking)
             {
                 velocity.Y = JumpVelocity;
@@ -72,6 +68,14 @@ public partial class DemoPlayer : CharacterBody2D
         Velocity = velocity;
         MoveAndSlide();
         UpdateAnimation(direction);
+    }
+
+    // Unhandled input, so clicking an on-screen button does not also attack.
+    public override void _UnhandledInput(InputEvent input)
+    {
+        // Combat Flow: press at any time. Early presses are remembered.
+        if (input.IsActionPressed("attack") && !_knockback.IsStunned && !_health.IsDead)
+            _combo.RequestAttack();
     }
 
     private void OnAttackStarted(CombatAttack attack)

@@ -37,7 +37,7 @@ public partial class CombatHitbox : Area2D
     private sealed class Activation
     {
         public CombatAttack Attack;
-        public ulong StartedOn;
+        public ulong StaleUntil;
         public bool Checked;
         public bool Closed;
         public double Time;
@@ -79,7 +79,7 @@ public partial class CombatHitbox : Area2D
             return;
         }
 
-        _current = new Activation { Attack = attack, StartedOn = Engine.GetPhysicsFrames() };
+        _current = new Activation { Attack = attack, StaleUntil = CombatUtil.StaleUntil() };
         _activations.Add(_current);
     }
 
@@ -100,7 +100,7 @@ public partial class CombatHitbox : Area2D
         foreach (Activation activation in _activations.ToArray())
         {
             // Overlaps are only up to date from the tick after the activation.
-            if (Engine.GetPhysicsFrames() <= activation.StartedOn)
+            if (Engine.GetPhysicsFrames() <= activation.StaleUntil)
                 continue;
             if (!activation.Closed || !activation.Checked)
             {
@@ -165,6 +165,8 @@ public partial class CombatHitbox : Area2D
                 continue;
 
             CombatHealth health = hurtbox.ResolveHealth();
+            if (health != null && health.JustRevived)
+                continue;
             ulong id = health != null ? health.GetInstanceId() : hurtbox.Entity.GetInstanceId();
             if (!targets.TryGetValue(id, out CombatHurtbox best) || IsBetter(hurtbox, best))
                 targets[id] = hurtbox;

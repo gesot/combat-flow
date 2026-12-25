@@ -150,18 +150,29 @@ public static class HitboxTests
     // Turning around and attacking in the same tick must not hit behind.
     public static async Task FlippedBoxIgnoresOldSide(TestContext t)
     {
+        await FlipAndAttack(t, fromProcess: false);
+        await FlipAndAttack(t, fromProcess: true);
+    }
+
+    private static async Task FlipAndAttack(TestContext t, bool fromProcess)
+    {
         var body = t.Add(new CharacterBody2D());
         CombatHitbox box = t.Hitbox(body);
         box.Position = new Vector2(40, 0);
         var right = t.Target(new Vector2(40, 0));
         var left = t.Target(new Vector2(-40, 0));
         await t.Physics(4);
+        if (fromProcess)
+            await t.Frames(1);
         box.Position = new Vector2(-40, 0);
         box.Activate(One);
         box.Deactivate();
         await t.Physics(4);
         t.Equal(10, right.Health.Current, "behind");
         t.Equal(9, left.Health.Current, "in front");
+        body.Free();
+        right.Body.Free();
+        left.Body.Free();
     }
 
     public static async Task FreeingInsideSignalsIsSafe(TestContext t)
@@ -190,6 +201,30 @@ public static class HitboxTests
         await t.Physics(4);
         t.Equal(9, c.Health.Current, "hit before attacker was freed");
         t.Check(!GodotObject.IsInstanceValid(box), "attacker freed");
+    }
+
+    // Dying on spikes and respawning elsewhere must not cost a hit at the spawn point.
+    public static async Task RespawnAwayFromSpikesIsNotHit(TestContext t)
+    {
+        CombatHitbox spikes = t.Hitbox(t.World);
+        spikes.RehitInterval = 0.01f;
+        var target = t.Target(hp: 1);
+        spikes.Activate(One);
+        await t.Physics(4);
+        t.Check(target.Health.IsDead, "died on the spikes");
+        foreach (bool fromProcess in new[] { false, true })
+        {
+            target.Body.Position = Vector2.Zero;
+            target.Health.Revive();
+            await t.Physics(4);
+            t.Check(target.Health.IsDead, "reviving on the spikes still hurts");
+            if (fromProcess)
+                await t.Frames(1);
+            target.Body.Position = new Vector2(300, 0);
+            target.Health.Revive();
+            await t.Physics(5);
+            t.Equal(1, target.Health.Current, $"hp at the spawn point, from process: {fromProcess}");
+        }
     }
 
     public static async Task FreedProjectileOwnerIsSafe(TestContext t)

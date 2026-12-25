@@ -18,6 +18,12 @@ public partial class CombatHealth : Node
     private int _maxHealth = 5;
     private double _invulnerableLeft;
 
+    private ulong? _overlapsStaleUntil;
+
+    // Right after Revive, overlaps still describe where the target was before it
+    // respawned, so hitboxes wait.
+    internal bool JustRevived => _overlapsStaleUntil >= Engine.GetPhysicsFrames();
+
     /// <summary>Lowering this at runtime also lowers current HP. Raising it does not heal.</summary>
     [Export(PropertyHint.Range, "1,100,1,or_greater")]
     public int MaxHealth
@@ -85,6 +91,7 @@ public partial class CombatHealth : Node
     public void Revive(int amount = 0)
     {
         IsDead = false;
+        _overlapsStaleUntil = CombatUtil.StaleUntil();
         _invulnerableLeft = 0.0;
         Current = amount <= 0 ? MaxHealth : Mathf.Min(amount, MaxHealth);
         EmitSignal(SignalName.HealthChanged, Current, MaxHealth);

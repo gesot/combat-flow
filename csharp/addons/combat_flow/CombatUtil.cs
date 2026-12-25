@@ -60,6 +60,13 @@ internal static class CombatUtil
         return count > 0 ? sum / count : area.GlobalPosition;
     }
 
+    /// <summary>
+    /// The last physics tick whose overlaps may not include a change made right now.
+    /// Outside a physics tick, the change only takes effect during the next one.
+    /// </summary>
+    public static ulong StaleUntil() =>
+        Engine.GetPhysicsFrames() + (Engine.IsInPhysicsFrame() ? 0UL : 1UL);
+
     public static void Warn(Node node, string message) =>
         GD.PushWarning($"[{node.GetType().Name}] {(node.IsInsideTree() ? node.GetPath() : node.Name)}: {message}");
 }

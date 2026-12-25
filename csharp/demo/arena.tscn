@@ -155,14 +155,18 @@ position = Vector2(80, 293)
 [node name="Dummy" parent="." instance=ExtResource("dummy")]
 position = Vector2(430, 450)
 
-[node name="Spikes" type="Area2D" parent="."]
+[node name="Spikes" type="Area2D" parent="." node_paths=PackedStringArray("Attacker")]
 position = Vector2(905, 450)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("hitbox")
 DefaultAttack = ExtResource("spike_attack")
+Attacker = NodePath("PushFrom")
 StartActive = true
 RehitInterval = 0.6
+
+[node name="PushFrom" type="Marker2D" parent="Spikes"]
+position = Vector2(60, 0)
 
 [node name="Shape" type="CollisionShape2D" parent="Spikes"]
 position = Vector2(0, -12)
@@ -189,7 +193,7 @@ offset_left = 20.0
 offset_top = 478.0
 offset_right = 940.0
 offset_bottom = 530.0
-text = "Move  A D / arrows / stick      Jump  Space / A button      Attack  J or X / X button
+text = "Move  A D / arrows / stick      Jump  Space / A button      Attack  Left click / Z / J / X button
 Press attack three times for the combo. Knock the red one into the spikes!"
 horizontal_alignment = 1
 
