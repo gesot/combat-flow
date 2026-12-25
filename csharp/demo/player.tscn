@@ -18,7 +18,10 @@
 [sub_resource type="RectangleShape2D" id="body"]
 size = Vector2(30, 72)
 
-[sub_resource type="RectangleShape2D" id="swing"]
+[sub_resource type="RectangleShape2D" id="light"]
+size = Vector2(140, 120)
+
+[sub_resource type="RectangleShape2D" id="heavy"]
 size = Vector2(116, 110)
 
 [node name="Player" type="CharacterBody2D" groups=["character"]]
@@ -58,8 +61,13 @@ collision_mask = 4
 script = ExtResource("hitbox")
 Team = 1
 
-[node name="Shape" type="CollisionShape2D" parent="Hitbox"]
-shape = SubResource("swing")
+[node name="LightShape" type="CollisionShape2D" parent="Hitbox"]
+position = Vector2(8, 0)
+shape = SubResource("light")
+
+[node name="HeavyShape" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("heavy")
+disabled = true
 
 [node name="Combo" type="Node" parent="." node_paths=PackedStringArray("Hitbox", "Sprite")]
 script = ExtResource("combo")

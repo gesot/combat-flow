@@ -18,7 +18,8 @@ public partial class DemoPlayer : CharacterBody2D
     private CombatKnockback _knockback = null!;
     private DemoSounds _sounds = null!;
     private Vector2 _spawn;
-    private float _hitboxX;
+    private CollisionShape2D _lightShape = null!;
+    private CollisionShape2D _heavyShape = null!;
     private int _facing = 1;
 
     public override void _Ready()
@@ -30,7 +31,8 @@ public partial class DemoPlayer : CharacterBody2D
         _knockback = GetNode<CombatKnockback>("Knockback");
         _sounds = GetNode<DemoSounds>("Sounds");
         _spawn = Position;
-        _hitboxX = _hitbox.Position.X;
+        _lightShape = GetNode<CollisionShape2D>("Hitbox/LightShape");
+        _heavyShape = GetNode<CollisionShape2D>("Hitbox/HeavyShape");
 
         // Combat Flow: react to what happens.
         _combo.AttackStarted += OnAttackStarted;
@@ -80,20 +82,34 @@ public partial class DemoPlayer : CharacterBody2D
 
     private void OnAttackStarted(CombatAttack attack)
     {
+        // The first two hits reach a little further than the last one.
+        bool heavy = attack.Damage > 1;
+        _lightShape.Disabled = heavy;
+        _heavyShape.Disabled = !heavy;
+
         // Allow turning between combo hits, and step into each swing.
         float direction = Input.GetAxis("move_left", "move_right");
         if (direction != 0f)
             Face(direction);
         if (IsOnFloor())
-            Velocity = new Vector2(_facing * (attack.Damage > 1 ? 260f : 130f), Velocity.Y);
-        _sounds.Play("swing", attack.Damage > 1 ? 0.9f : 1f);
+            Velocity = new Vector2(_facing * (heavy ? 260f : 130f), Velocity.Y);
+        _sounds.Play("swing", heavy ? 0.9f : 1f);
     }
 
     private void Face(float direction)
     {
-        _facing = direction < 0f ? -1 : 1;
-        _sprite.FlipH = _facing < 0;
-        _hitbox.Position = new Vector2(_hitboxX * _facing, _hitbox.Position.Y);
+        int facing = direction < 0f ? -1 : 1;
+        if (facing == _facing)
+            return;
+        _facing = facing;
+        _sprite.FlipH = facing < 0;
+        // Mirror the hitbox and the shapes inside it, so they can be placed anywhere in the editor.
+        _hitbox.Position *= new Vector2(-1f, 1f);
+        foreach (Node child in _hitbox.GetChildren())
+        {
+            if (child is CollisionShape2D shape)
+                shape.Position *= new Vector2(-1f, 1f);
+        }
     }
 
     private void UpdateAnimation(float direction)

@@ -30,7 +30,6 @@ public partial class DemoEnemy : CharacterBody2D
     private CombatComboController _combo = null!;
     private CombatKnockback _knockback = null!;
     private Vector2 _spawn;
-    private float _hitboxX;
     private double _pause;
 
     public override void _Ready()
@@ -41,7 +40,6 @@ public partial class DemoEnemy : CharacterBody2D
         _combo = GetNode<CombatComboController>("Combo");
         _knockback = GetNode<CombatKnockback>("Knockback");
         _spawn = Position;
-        _hitboxX = _hitbox.Position.X;
         _combo.AttackFinished += (_, _) => _pause = AttackPause;
         _combo.AttackStarted += _ => _pause = AttackPause;
         _health.Died += _ => Respawn();
@@ -79,8 +77,16 @@ public partial class DemoEnemy : CharacterBody2D
     private void Face(float direction)
     {
         bool left = direction < 0f;
+        if (_sprite.FlipH == left)
+            return;
         _sprite.FlipH = left;
-        _hitbox.Position = new Vector2(left ? -_hitboxX : _hitboxX, _hitbox.Position.Y);
+        // Mirror the hitbox and the shapes inside it, so they can be placed anywhere in the editor.
+        _hitbox.Position *= new Vector2(-1f, 1f);
+        foreach (Node child in _hitbox.GetChildren())
+        {
+            if (child is CollisionShape2D shape)
+                shape.Position *= new Vector2(-1f, 1f);
+        }
     }
 
     private async void Respawn()

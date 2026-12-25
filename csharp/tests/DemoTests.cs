@@ -113,6 +113,39 @@ public static class DemoTests
         await t.Physics(1);
     }
 
+    // The blade is drawn up to 124 px away, so a target it touches must be hit.
+    public static async Task LightHitsReachPastTheBlade(TestContext t)
+    {
+        foreach (int side in new[] { 1, -1 })
+        {
+            var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+            arena.GetNode("Enemy").Free();
+            arena.GetNode("Dummy").Free();
+            var player = arena.GetNode<CharacterBody2D>("Player");
+            var combo = arena.GetNode<CombatComboController>("Player/Combo");
+            player.Position = new Vector2(480, 449);
+            await t.Physics(3);
+            await Press(t, side > 0 ? "move_right" : "move_left", 3);
+            await t.Physics(15);
+
+            int hits = 0;
+            foreach (int at in new[] { side, -side })
+            {
+                var target = new CombatHurtbox { CollisionLayer = 4, CollisionMask = 0 };
+                target.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = new Vector2(20, 60) } });
+                target.Position = player.Position + new Vector2(at * 140, -40); // near edge 130 px away
+                target.Hurt += _ => hits += at == side ? 1 : 100;
+                arena.AddChild(target);
+            }
+            await t.Physics(3);
+            combo.RequestAttack();
+            await t.Physics(20);
+            t.Equal(1, hits, $"hits, facing {side}");
+            arena.QueueFree();
+            await t.Physics(2);
+        }
+    }
+
     // Knocked into the spikes with the player far away: take a hit or two, then get out.
     public static async Task EnemyEscapesSpikes(TestContext t)
     {
