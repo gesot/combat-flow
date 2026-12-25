@@ -36,6 +36,7 @@ public partial class DemoArena : Node2D
                 knockback.Resistance = on ? 0f : 1f;
         };
         GetNode<CheckButton>("%Buffer").Toggled += on => _playerCombo.BufferTime = on ? _bufferTime : 0f;
+        GetNode<CheckButton>("%Enemy").Toggled += on => GetNode<DemoEnemy>("Enemy").Aggressive = on;
     }
 
     // Hitstop is global, so do not leave it off for whatever runs next.
@@ -43,7 +44,7 @@ public partial class DemoArena : Node2D
 
     public override void _UnhandledInput(InputEvent input)
     {
-        foreach (string name in new[] { "Hitstop", "Knockback", "Buffer" })
+        foreach (string name in new[] { "Hitstop", "Knockback", "Buffer", "Enemy" })
         {
             if (!input.IsActionPressed("toggle_" + name.ToLower()))
                 continue;

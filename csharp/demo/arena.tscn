@@ -198,9 +198,9 @@ Press attack three times for the combo. Knock the red one into the spikes!"
 horizontal_alignment = 1
 
 [node name="Toggles" type="HBoxContainer" parent="UI"]
-offset_left = 180.0
+offset_left = 80.0
 offset_top = 10.0
-offset_right = 780.0
+offset_right = 880.0
 offset_bottom = 44.0
 theme_override_constants/separation = 24
 alignment = 1
@@ -222,3 +222,9 @@ unique_name_in_owner = true
 focus_mode = 0
 button_pressed = true
 text = "3  Input buffer"
+
+[node name="Enemy" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "4  Enemy attacks"

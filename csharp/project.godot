@@ -48,3 +48,7 @@ toggle_buffer={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":51), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
 }
+toggle_enemy={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":52), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}

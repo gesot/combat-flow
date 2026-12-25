@@ -133,6 +133,31 @@ public static class DemoTests
         }
     }
 
+    public static async Task EnemyCanBeCalmed(TestContext t)
+    {
+        var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+        var player = arena.GetNode<CharacterBody2D>("Player");
+        var health = arena.GetNode<CombatHealth>("Player/Health");
+        var combo = arena.GetNode<CombatComboController>("Enemy/Combo");
+        player.Position = new Vector2(710, 449);
+        for (int i = 0; i < 60 && !combo.IsAttacking; i++)
+            await t.Physics(1);
+        t.Check(combo.IsAttacking, "attacks by default");
+
+        t.Tree.Root.PushInput(new InputEventKey { PhysicalKeycode = Key.Key4, Pressed = true });
+        t.Check(!combo.IsAttacking, "stops mid-swing");
+        await Shot(t, "7_calm");
+        await t.Physics(300);
+        t.Equal(health.MaxHealth, health.Current, "player hp");
+        var enemy = arena.GetNode<CombatHurtbox>("Enemy/Hurtbox");
+        t.Equal(CombatHitResult.Landed, enemy.ReceiveHit(new CombatHit { Attack = new CombatAttack(), Damage = 1 }), "can still be hit");
+
+        t.Tree.Root.PushInput(new InputEventKey { PhysicalKeycode = Key.Key4, Pressed = true });
+        for (int i = 0; i < 120 && !combo.IsAttacking; i++)
+            await t.Physics(1);
+        t.Check(combo.IsAttacking, "attacks again");
+    }
+
     public static async Task PlayerCanReachCrates(TestContext t)
     {
         var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());

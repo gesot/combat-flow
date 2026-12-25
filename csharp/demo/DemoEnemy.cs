@@ -11,6 +11,19 @@ public partial class DemoEnemy : CharacterBody2D
     [Export] public float AttackRange { get; set; } = 62f;
     [Export] public float AttackPause { get; set; } = 1.1f;
 
+    /// <summary>When off, he stands still and can be used as a second training dummy.</summary>
+    public bool Aggressive
+    {
+        get => _aggressive;
+        set
+        {
+            _aggressive = value;
+            if (!value)
+                _combo.Cancel();
+        }
+    }
+
+    private bool _aggressive = true;
     private AnimatedSprite2D _sprite = null!;
     private CombatHitbox _hitbox = null!;
     private CombatHealth _health = null!;
@@ -42,7 +55,7 @@ public partial class DemoEnemy : CharacterBody2D
 
         bool canAct = !_knockback.IsStunned && !_health.IsDead;
         float move = 0f;
-        if (canAct && !_combo.IsAttacking && Target != null)
+        if (Aggressive && canAct && !_combo.IsAttacking && Target != null)
         {
             Vector2 gap = Target.GlobalPosition - GlobalPosition;
             if (gap.Length() < SightRange)
