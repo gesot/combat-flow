@@ -1,5 +1,6 @@
 #nullable enable
 #pragma warning disable CS0618 // SetAnimationLoop also exists in older Godot versions
+using System.Reflection;
 using System.Threading.Tasks;
 using Godot;
 
@@ -26,6 +27,19 @@ public static class ReactionTests
         t.Check(!knock.IsStunned, "recovered");
         t.Equal(1, started, "StunStarted count");
         t.Equal(1, ended, "StunEnded count");
+    }
+
+    // Godot only logs an exception thrown in a signal handler, so also call the handler directly.
+    public static Task HitWithoutAttack(TestContext t)
+    {
+        var target = t.Target();
+        var knock = t.Add(new CombatKnockback(), target.Body);
+        var hit = new CombatHit { Damage = 1, Knockback = new Vector2(100, -50) };
+        t.Equal(CombatHitResult.Landed, target.Hurtbox.ReceiveHit(hit), "result");
+        t.Equal(new Vector2(100, -50), target.Body.Velocity, "velocity");
+        t.Check(!knock.IsStunned, "no stun");
+        typeof(CombatKnockback).GetMethod("OnHurt", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(knock, new object[] { hit });
+        return Task.CompletedTask;
     }
 
     public static Task Resistance(TestContext t)

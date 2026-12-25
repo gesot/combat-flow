@@ -197,7 +197,8 @@ touched at once, a vulnerable one wins, then the highest `DamageMultiplier`.
 | `Current`, `IsDead`, `IsInvulnerable` | |
 | Signals | `HealthChanged(current, max)`, `Damaged(hit)`, `Died(hit)` |
 
-It never frees its owner. Decide what death means in `Died`.
+It never frees its owner. Decide what death means in `Died`. To remove the target
+there, use `QueueFree()`, not `Free()`, because the hit is still being processed.
 
 ### CombatKnockback
 

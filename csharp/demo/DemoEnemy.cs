@@ -43,6 +43,8 @@ public partial class DemoEnemy : CharacterBody2D
         _combo.AttackFinished += (_, _) => _pause = AttackPause;
         _combo.AttackStarted += _ => _pause = AttackPause;
         _health.Died += _ => Respawn();
+        // Flinch again when hit during a stun.
+        _knockback.StunStarted += _ => _sprite.Play("hurt");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -53,7 +55,7 @@ public partial class DemoEnemy : CharacterBody2D
 
         bool canAct = !_knockback.IsStunned && !_health.IsDead;
         float move = 0f;
-        if (Aggressive && canAct && !_combo.IsAttacking && Target != null)
+        if (Aggressive && canAct && !_combo.IsAttacking && Target != null && !TargetIsDead())
         {
             Vector2 gap = Target.GlobalPosition - GlobalPosition;
             if (gap.Length() < SightRange)
@@ -71,8 +73,10 @@ public partial class DemoEnemy : CharacterBody2D
         MoveAndSlide();
 
         if (!_combo.IsAttacking)
-            _sprite.Play(_health.IsDead ? "death" : !canAct ? "hurt" : move != 0f ? "run" : "idle");
+            Animate(_health.IsDead ? "death" : !canAct ? "hurt" : move != 0f ? "run" : "idle");
     }
+
+    private bool TargetIsDead() => Target?.GetNodeOrNull<CombatHealth>("Health")?.IsDead == true;
 
     private void Face(float direction)
     {
@@ -87,6 +91,13 @@ public partial class DemoEnemy : CharacterBody2D
             if (child is CollisionShape2D shape)
                 shape.Position *= new Vector2(-1f, 1f);
         }
+    }
+
+    // Play would restart a finished animation, so the character would die or flinch twice.
+    private void Animate(string name)
+    {
+        if (_sprite.Animation != name)
+            _sprite.Play(name);
     }
 
     private async void Respawn()

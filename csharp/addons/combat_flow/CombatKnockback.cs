@@ -57,7 +57,7 @@ public partial class CombatKnockback : Node
         if (IsInstanceValid(Body) && !knockback.IsZeroApprox())
             Body.Velocity = knockback;
 
-        double stun = hit.Attack.Hitstun * amount;
+        double stun = (hit.Attack?.Hitstun ?? 0f) * amount;
         if (stun <= 0.0)
             return;
         _stunLeft = Mathf.Max(_stunLeft, stun);

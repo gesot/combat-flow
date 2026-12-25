@@ -86,6 +86,70 @@ public static class DemoTests
             t.Check(!arena.GetNode<CombatHealth>($"{name}/Health").IsDead, $"{name} came back");
     }
 
+    private static CombatHit Hit(int damage, float stun = 0f) =>
+        new() { Attack = new CombatAttack { Hitstun = stun }, Damage = damage };
+
+    // How often an animation jumped back to an earlier frame.
+    private static async Task<int> CountRestarts(TestContext t, AnimatedSprite2D sprite, string animation, int ticks)
+    {
+        int last = -1, restarts = 0;
+        for (int i = 0; i < ticks; i++)
+        {
+            await t.Physics(1);
+            int frame = sprite.Animation == animation ? sprite.Frame : -1;
+            if (frame >= 0 && frame < last)
+                restarts++;
+            last = frame;
+        }
+        return restarts;
+    }
+
+    public static async Task DeathAndHurtAnimationsPlayOnce(TestContext t)
+    {
+        foreach (string name in new[] { "Player", "Enemy" })
+        {
+            var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+            var hurtbox = arena.GetNode<CombatHurtbox>($"{name}/Hurtbox");
+            var sprite = arena.GetNode<AnimatedSprite2D>($"{name}/Sprite");
+            await t.Physics(5);
+            hurtbox.ReceiveHit(Hit(1, stun: 0.6f));
+            t.Equal(0, await CountRestarts(t, sprite, "hurt", 33), $"{name} hurt restarts");
+            t.Equal("hurt", sprite.Animation.ToString(), $"{name} is still stunned");
+            t.Check(!sprite.IsPlaying(), $"{name} holds the last hurt frame");
+
+            arena.GetNode<CombatHealth>($"{name}/Health").Revive(); // clears invulnerability
+            hurtbox.ReceiveHit(Hit(1, stun: 0.6f));
+            t.Check(sprite.IsPlaying() && sprite.Frame == 0, $"{name} flinches again when hit during a stun");
+
+            arena.GetNode<CombatHealth>($"{name}/Health").Revive();
+            hurtbox.ReceiveHit(Hit(99));
+            t.Equal(0, await CountRestarts(t, sprite, "death", 85), $"{name} death restarts");
+            t.Equal("death", sprite.Animation.ToString(), $"{name} stays down");
+            arena.QueueFree();
+            await t.Physics(2);
+        }
+    }
+
+    public static async Task EnemyLeavesDeadPlayerAlone(TestContext t)
+    {
+        var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());
+        var player = arena.GetNode<CharacterBody2D>("Player");
+        var health = arena.GetNode<CombatHealth>("Player/Health");
+        int swings = 0;
+        arena.GetNode<CombatComboController>("Enemy/Combo").AttackStarted += _ => swings++;
+        await t.Physics(3);
+        player.Position = new Vector2(690, 449);
+        arena.GetNode<CombatHurtbox>("Player/Hurtbox").ReceiveHit(Hit(99));
+        await t.Physics(80);
+        t.Check(health.IsDead, "player is still dead");
+        t.Equal(0, swings, "swings at a dead player");
+
+        health.Revive();
+        for (int i = 0; i < 120 && swings == 0; i++)
+            await t.Physics(1);
+        t.Check(swings > 0, "attacks again after the player is back");
+    }
+
     public static async Task ClickAndKeysAttack(TestContext t)
     {
         var arena = t.Add(GD.Load<PackedScene>("res://demo/arena.tscn").Instantiate());

@@ -18,6 +18,7 @@ public enum CombatHitResult
 /// <summary>What one hit carries. Passed to every hit signal.</summary>
 public partial class CombatHit : RefCounted
 {
+    /// <summary>May be null for a hit you made yourself. Such a hit does not stun.</summary>
     public CombatAttack Attack { get; set; }
 
     /// <summary>Final damage, after the hurtbox's multiplier.</summary>

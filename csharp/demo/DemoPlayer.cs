@@ -38,6 +38,8 @@ public partial class DemoPlayer : CharacterBody2D
         _combo.AttackStarted += OnAttackStarted;
         _health.Damaged += _ => _sounds.Play("hurt");
         _health.Died += _ => Respawn();
+        // Flinch again when hit during a stun.
+        _knockback.StunStarted += _ => _sprite.Play("hurt");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -125,13 +127,20 @@ public partial class DemoPlayer : CharacterBody2D
         if (_combo.IsAttacking)
             return;
         if (_health.IsDead)
-            _sprite.Play("death");
+            Animate("death");
         else if (_knockback.IsStunned)
-            _sprite.Play("hurt");
+            Animate("hurt");
         else if (!IsOnFloor())
-            _sprite.Play(Velocity.Y < 0f ? "jump" : "fall");
+            Animate(Velocity.Y < 0f ? "jump" : "fall");
         else
-            _sprite.Play(direction != 0f ? "run" : "idle");
+            Animate(direction != 0f ? "run" : "idle");
+    }
+
+    // Play would restart a finished animation, so the character would die or flinch twice.
+    private void Animate(string name)
+    {
+        if (_sprite.Animation != name)
+            _sprite.Play(name);
     }
 
     private async void Respawn()
