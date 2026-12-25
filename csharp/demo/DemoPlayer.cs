@@ -86,7 +86,7 @@ public partial class DemoPlayer : CharacterBody2D
             Face(direction);
         if (IsOnFloor())
             Velocity = new Vector2(_facing * (attack.Damage > 1 ? 260f : 130f), Velocity.Y);
-        _sounds.Play("swing", attack.Damage > 1 ? 0.75f : 1f);
+        _sounds.Play("swing", attack.Damage > 1 ? 0.9f : 1f);
     }
 
     private void Face(float direction)

@@ -139,7 +139,7 @@ sprite_frames("player", {
     # Repeated windup frames are dropped so attacks answer the button quickly.
     "attack_1": (20, False, frames("Attack1", [(0, 1), (1, 1), (2, 1), (4, 1), (5, 1), (6, 4)])),
     "attack_2": (20, False, frames("Attack2", [(0, 1), (2, 1), (3, 1), (4, 1), (5, 4)])),
-    "attack_3": (18, False, frames("Attack3", [(0, 1), (1, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 5)])),
+    "attack_3": (22, False, frames("Attack3", [(0, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 4)])),
 })
 # The enemy keeps a long, readable windup.
 sprite_frames("enemy", {

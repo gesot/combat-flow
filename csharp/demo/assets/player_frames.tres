@@ -226,10 +226,6 @@ region = Rect2(630, 672, 126, 84)
 atlas = ExtResource("1")
 region = Rect2(756, 672, 126, 84)
 
-[sub_resource type="AtlasTexture" id="attack_3_7"]
-atlas = ExtResource("1")
-region = Rect2(882, 672, 126, 84)
-
 [resource]
 animations = [{
 "frames": [{
@@ -438,13 +434,10 @@ animations = [{
 "duration": 1,
 "texture": SubResource("attack_3_5")
 }, {
-"duration": 1,
+"duration": 4,
 "texture": SubResource("attack_3_6")
-}, {
-"duration": 5,
-"texture": SubResource("attack_3_7")
 }],
 "loop": false,
 "name": &"attack_3",
-"speed": 18.0
+"speed": 22.0
 }]
