@@ -122,7 +122,7 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 			_link(undo, flash, "Target", sprite if sprite else _find_class(target, "Sprite2D"))
 
 	undo.commit_action()
-	return _describe(kind, target, added)
+	return _describe(kind, target, added) + _body_shape_note(target)
 
 
 func _describe(kind: int, target: Node, added: Array[String]) -> String:
@@ -148,6 +148,18 @@ func _describe(kind: int, target: Node, added: Array[String]) -> String:
 	for i in steps.size():
 		text += "%d. %s\n" % [i + 1, steps[i]]
 	return text.strip_edges()
+
+
+# The addon leaves the body's own shape to the user, but a beginner may take the
+# hurtbox for it and then wonder why the character falls through the floor.
+func _body_shape_note(target: Node) -> String:
+	for child in target.get_children():
+		if child is CollisionPolygon2D or (child is CollisionShape2D and child.shape):
+			return ""
+	var result := "other bodies will pass through it"
+	if target is CharacterBody2D:
+		result = "it cannot stand on floors or be stopped by walls"
+	return "\n\nNote: \"%s\" has no collision shape of its own, so %s.\nAdd a CollisionShape2D directly under it. The hurtbox and hitbox only detect hits." % [target.name, result]
 
 
 # Queues adding a new node and its children to the scene.

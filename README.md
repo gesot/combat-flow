@@ -47,7 +47,9 @@ Player (CharacterBody2D)
 └── CombatFlash
 ```
 
-Then resize the two shapes to fit your art. You can also add the nodes by hand. To
+Then resize the two shapes to fit your art. They only detect hits: to stand on
+floors, the player also needs a `CollisionShape2D` of its own, directly under
+`Player`. You can also add the nodes by hand. To
 attack, a player needs only `CombatHitbox` and `CombatComboController`.
 
 **2. Fill in CombatComboController.** Check that `Sprite` (or `Player`) and

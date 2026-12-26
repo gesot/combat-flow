@@ -32,6 +32,7 @@ func _run() -> void:
 			await _test_reopened()
 			await _test_keeps_existing()
 			await _test_breakable()
+			await _test_character_without_shape()
 			await _test_refusals()
 	print("EDITOR TESTS: %d failed" % _failed)
 	get_tree().quit(mini(_failed, 100))
@@ -61,6 +62,7 @@ func _test_player() -> void:
 	var hurt: CollisionShape2D = root.get_node("CombatHurtbox/CollisionShape2D")
 	_check(hurt.shape != body.shape and hurt.shape.size == body.shape.size and hurt.position == body.position, "hurtbox copies the body")
 	_check(root.get_node("CombatHitbox").position.x > 0, "hitbox in front")
+	_check(not "Note:" in _setup._dialog.dialog_text, "no note when the body has a shape")
 
 	var undo := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(root))
 	undo.undo()
@@ -110,7 +112,17 @@ func _test_breakable() -> void:
 	await _choose(Setup.Kind.BREAKABLE, root)
 	_equal(["CombatHealth", "CombatHurtbox"], _names(root), "nodes")
 	_equal(0, root.get_node("CombatHurtbox").get("Team"), "no team")
+	_check("pass through" in _setup._dialog.dialog_text, "says that the body has no shape")
 	_check(root.get_node("CombatHurtbox/CollisionShape2D").shape != null, "has a shape without a body shape")
+
+
+func _test_character_without_shape() -> void:
+	var root := await _open(CharacterBody2D.new())
+	await _choose(Setup.Kind.PLAYER, root)
+	print(_setup._dialog.dialog_text)
+	_check("cannot stand on floors" in _setup._dialog.dialog_text, "says that the character has no shape")
+	await _choose(Setup.Kind.PLAYER, root)
+	_check("cannot stand on floors" in _setup._dialog.dialog_text, "still says so when nothing is added")
 
 
 func _test_refusals() -> void:
