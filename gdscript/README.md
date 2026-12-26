@@ -281,6 +281,11 @@ probably overwriting `velocity`.
 **A larger game.** Everything works on the default collision layers, but a
 dedicated layer for hurtboxes avoids needless overlap checks.
 
+## Support
+
+Combat Flow is free. If it saved you time, you can
+[support me on Ko-fi](https://ko-fi.com/gesot).
+
 ## License
 
 Code and sounds: MIT, see the LICENSE file. Demo art: CC0, by Luiz Melo and
