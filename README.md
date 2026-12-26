@@ -29,6 +29,11 @@ and their tests.
 
 Tested on Godot 4.8 and 4.6.2.
 
+## Support
+
+Combat Flow is free. If it saved you time, you can
+[support me on Ko-fi](https://ko-fi.com/gesot).
+
 ## License
 
 Code and sounds: MIT, see [LICENSE](LICENSE). Demo art: CC0, by Luiz Melo and
