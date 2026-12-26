@@ -1,22 +1,31 @@
 #!/usr/bin/env bash
-# Packs two zips into dist/: the addon alone, ready to unzip into a Godot project,
-# and the demo as a complete project that includes the addon.
+# Packs two zips per edition into dist/: the addon alone, ready to unzip into a Godot
+# project, and the demo as a complete project that includes the addon.
 # Usage: tools/make_zip.sh [commit]. Packs committed files, HEAD by default.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COMMIT="${1:-HEAD}"
-VERSION="$(git show "$COMMIT:csharp/addons/combat_flow/plugin.cfg" | sed -n 's/^version="\(.*\)"/\1/p')"
 mkdir -p dist
 
-ADDON="dist/combat_flow_csharp_$VERSION.zip"
-rm -f "$ADDON"
-git archive --format=zip -o "$ADDON" --prefix=addons/combat_flow/ \
-    --add-file=LICENSE --add-file=README.md "$COMMIT:csharp/addons/combat_flow"
-echo "$ADDON"
+# pack <edition> <extra demo files...>
+pack() {
+    local edition="$1" version addon demo
+    shift
+    version="$(git show "$COMMIT:$edition/addons/combat_flow/plugin.cfg" | sed -n 's/^version="\(.*\)"/\1/p')"
 
-DEMO="dist/combat_flow_csharp_demo_$VERSION.zip"
-rm -f "$DEMO"
-git archive --format=zip -o "$DEMO" --prefix=combat_flow_demo/ \
-    --add-file=LICENSE --add-file=README.md "$COMMIT:csharp" \
-    addons demo project.godot CombatFlow.csproj
-echo "$DEMO"
+    addon="dist/combat_flow_${edition}_$version.zip"
+    rm -f "$addon"
+    git archive --format=zip -o "$addon" --prefix=addons/combat_flow/ \
+        --add-file=LICENSE --add-file="$edition/README.md" "$COMMIT:$edition/addons/combat_flow"
+    echo "$addon"
+
+    demo="dist/combat_flow_${edition}_demo_$version.zip"
+    rm -f "$demo"
+    git archive --format=zip -o "$demo" --prefix=combat_flow_demo/ \
+        --add-file=LICENSE "$COMMIT:$edition" \
+        README.md addons demo project.godot "$@"
+    echo "$demo"
+}
+
+pack csharp CombatFlow.csproj
+pack gdscript

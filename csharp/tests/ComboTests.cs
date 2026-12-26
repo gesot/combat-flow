@@ -178,7 +178,9 @@ public static class ComboTests
         await t.Physics(3);
         rig.Combo.RequestAttack();
         rig.Combo.RequestAttack();
-        await t.Frames(20);
+        await t.Frames(14);
+        t.Check(rig.Combo.IsAttacking, "the same animation starts again from its first frame");
+        await t.Frames(6);
         t.Equal(98, rig.Target.Current, "hp");
     }
 

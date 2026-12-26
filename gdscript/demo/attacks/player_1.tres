@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CombatAttack" format=3]
+
+[ext_resource type="Script" path="res://addons/combat_flow/combat_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+animation = &"attack_1"
+active_start = 3
+active_end = 4
+chain_from = 5
+hitbox_shape = &"LightShape"
+damage = 1
+knockback = Vector2(110, 0)
+hitstun = 0.28
+hitstop = 0.05
