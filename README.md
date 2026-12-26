@@ -12,12 +12,15 @@ This is the C# edition. It is tested on Godot 4.8 and 4.6.2 (.NET builds).
 
 ## Install
 
-1. Copy `addons/combat_flow` into your project's `addons` folder. The release zip
+To look around first, or to start from a working player and enemy, use the demo zip:
+unzip it, open `project.godot` in Godot, build, and press F5. For your own game:
+
+1. Copy `addons/combat_flow` into your project's `addons` folder. The addon zip
    contains exactly that folder, so you can unzip it into your project.
 2. Build the project with the hammer button at the top right. If there is no
    hammer, use **Project > Tools > C# > Create C# solution** first.
 3. Optional: turn on **Combat Flow** in **Project > Project Settings > Plugins** to
-   get the **Add Combat Setup** menu.
+   get the **Add Combat Setup** menu and warnings about setup mistakes.
 
 The `Combat...` nodes now show up in **Create New Node**.
 
@@ -268,6 +271,9 @@ What every hit signal carries: `Attack`, `Damage`, `Attacker`, `Target`,
 `Position`, `Knockback`, `Team`.
 
 ## Troubleshooting
+
+With the plugin on, select a `Combat...` node to see what is wrong with it at the top
+of the inspector, or use **Add Combat Setup > Check this scene** to check them all.
 
 **Nothing gets hit.** Turn on **Debug > Visible Collision Shapes** and check that
 the shapes overlap during the active frames. Check that the hitbox's collision

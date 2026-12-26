@@ -6,9 +6,13 @@ extends EditorPlugin
 
 enum Kind { PLAYER, ENEMY, BREAKABLE }
 
-const ADDON := "res://addons/combat_flow/"
+const CHECK_SCENE := 3
+const NOT_BUILT := "The C# project is not built yet.\nPress the Build button (the hammer, top right) and try again.\n\nNo hammer? Use Project > Tools > C# > Create C# solution first."
+const Checks := preload("combat_checks.gd")
+const CombatInspector := preload("combat_inspector.gd")
 
 var _menu: MenuButton
+var _inspector: CombatInspector
 var _dialog: AcceptDialog
 
 
@@ -20,6 +24,8 @@ func _enter_tree() -> void:
 	popup.add_item("Player", Kind.PLAYER)
 	popup.add_item("Enemy", Kind.ENEMY)
 	popup.add_item("Breakable object", Kind.BREAKABLE)
+	popup.add_separator()
+	popup.add_item("Check this scene", CHECK_SCENE)
 	popup.id_pressed.connect(_on_menu_pressed)
 	add_control_to_container(CONTAINER_CANVAS_EDITOR_MENU, _menu)
 
@@ -27,18 +33,25 @@ func _enter_tree() -> void:
 	_dialog.title = "Combat Flow"
 	EditorInterface.get_base_control().add_child(_dialog)
 
+	_inspector = CombatInspector.new()
+	add_inspector_plugin(_inspector)
+
 
 func _exit_tree() -> void:
 	remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, _menu)
 	_menu.queue_free()
 	_dialog.queue_free()
+	remove_inspector_plugin(_inspector)
 
 
 func _on_menu_pressed(kind: int) -> void:
 	var selected := EditorInterface.get_selection().get_selected_nodes()
 	var root := EditorInterface.get_edited_scene_root()
-	var problem := find_problem(kind, selected, root)
-	_dialog.dialog_text = problem if problem else add_setup(kind, selected[0], root)
+	if kind == CHECK_SCENE:
+		_dialog.dialog_text = check_scene(root)
+	else:
+		var problem := find_problem(kind, selected, root)
+		_dialog.dialog_text = problem if problem else add_setup(kind, selected[0], root)
 	_dialog.reset_size()
 	_dialog.popup_centered()
 
@@ -56,16 +69,27 @@ func find_problem(kind: int, selected: Array[Node], root: Node) -> String:
 	# Nodes added to an instance would only exist in this one level.
 	if target != root and (target.owner != root or target.scene_file_path):
 		return "\"%s\" comes from another scene.\nOpen that scene and add the setup there, so every copy gets it." % target.name
-	if not _is_built():
-		return "The C# project is not built yet.\nPress the Build button (the hammer, top right) and try again.\n\nNo hammer? Use Project > Tools > C# > Create C# solution first."
+	if not Checks.is_built():
+		return NOT_BUILT
 	return ""
+
+
+func check_scene(root: Node) -> String:
+	if not root:
+		return "Open a scene first."
+	if not Checks.is_built():
+		return NOT_BUILT
+	var found := Checks.scene_problems(root)
+	if found.is_empty():
+		return "No problems found in the Combat Flow nodes of this scene."
+	return "\n".join(found)
 
 
 ## Adds what is missing as one undo step. Returns what was done, for the user.
 func add_setup(kind: int, target: Node2D, root: Node) -> String:
 	var fights := kind != Kind.BREAKABLE
-	var old_hurtbox := _find(target, "CombatHurtbox")
-	var old_hitbox := _find(target, "CombatHitbox")
+	var old_hurtbox := Checks.find(target, "CombatHurtbox")
+	var old_hitbox := Checks.find(target, "CombatHitbox")
 	var team := 0
 	if fights:
 		team = 1 if kind == Kind.PLAYER else 2
@@ -79,7 +103,7 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 	undo.create_action("Add Combat Setup", UndoRedo.MERGE_DISABLE, target, true)
 	var added: Array[String] = []
 
-	if not _find(target, "CombatHealth"):
+	if not Checks.find(target, "CombatHealth"):
 		_add(undo, target, root, _make(Node.new(), "CombatHealth"), added)
 
 	var body_shape := _find_shape(target)
@@ -103,7 +127,7 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 			# Only for a new box. The user's script may already move an old one.
 			_link(undo, hitbox, "FlipWith", sprite)
 
-		var combo := _find(target, "CombatComboController")
+		var combo := Checks.find(target, "CombatComboController")
 		if not combo:
 			combo = _make(Node.new(), "CombatComboController")
 			if kind == Kind.PLAYER and ProjectSettings.has_setting("input/attack"):
@@ -115,13 +139,13 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 		elif not combo.get("Sprite"):
 			_link(undo, combo, "Player", _find_class(target, "AnimationPlayer"))
 
-		var knockback := _find(target, "CombatKnockback")
+		var knockback := Checks.find(target, "CombatKnockback")
 		if not knockback:
 			knockback = _make(Node.new(), "CombatKnockback")
 			_add(undo, target, root, knockback, added)
 		_link(undo, knockback, "ComboController", combo)
 
-		if not _find(target, "CombatFlash"):
+		if not Checks.find(target, "CombatFlash"):
 			var flash := _make(Node.new(), "CombatFlash")
 			_add(undo, target, root, flash, added)
 			_link(undo, flash, "Target", sprite)
@@ -142,7 +166,7 @@ func _describe(kind: int, target: Node, added: Array[String]) -> String:
 	else:
 		if "CombatHitbox" in added:
 			steps.append("Check that the shape under CombatHitbox covers where the weapon reaches.")
-		var combo := _find(target, "CombatComboController")
+		var combo := Checks.find(target, "CombatComboController")
 		if not combo.get("Sprite") and not combo.get("Player"):
 			steps.append("Set Sprite or Player in CombatComboController.")
 		if not combo.get("Attacks"):
@@ -192,29 +216,7 @@ func _make(node: Node, type: String) -> Node:
 
 
 func _script(type: String) -> Script:
-	return load(ADDON + type + ".cs")
-
-
-# Without a build, Godot does not know the exported properties.
-func _is_built() -> bool:
-	var script := _script("CombatComboController")
-	return script != null and script.get_script_property_list().any(
-			func(property: Dictionary) -> bool: return property.name == "InputAction")
-
-
-# The first node under parent with this addon script, or one that extends it.
-func _find(parent: Node, type: String) -> Node:
-	var wanted := _script(type)
-	for child in parent.get_children():
-		var script: Script = child.get_script()
-		while script:
-			if script == wanted:
-				return child
-			script = script.get_base_script()
-		var found := _find(child, type)
-		if found:
-			return found
-	return null
+	return load(Checks.ADDON + type + ".cs")
 
 
 func _find_class(parent: Node, type: String) -> Node:

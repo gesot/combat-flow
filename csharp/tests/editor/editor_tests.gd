@@ -34,6 +34,7 @@ func _run() -> void:
 			await _test_breakable()
 			await _test_character_without_shape()
 			await _test_fits_the_art()
+			await _test_checks()
 			await _test_refusals()
 	print("EDITOR TESTS: %d failed" % _failed)
 	get_tree().quit(mini(_failed, 100))
@@ -157,6 +158,68 @@ func _test_fits_the_art() -> void:
 		if not flipped:
 			# From the middle to 80 ahead, and from the raised sword down to the feet.
 			_equal([Vector2(80, 120), Vector2(40, -60)], [size, hitbox.position], "hitbox fits the attacks")
+
+
+func _test_checks() -> void:
+	var root := await _open(_character())
+	await _choose(Setup.Kind.PLAYER, root)
+	var combo := root.get_node("CombatComboController")
+	var hitbox: Area2D = root.get_node("CombatHitbox")
+	_problems(root, ["CombatComboController: Attacks is empty"], "a new setup only lacks attacks")
+
+	var frames := SpriteFrames.new()
+	frames.add_animation("slash")
+	frames.set_animation_loop("slash", false)
+	for i in 3:
+		frames.add_frame("slash", _art([]))
+	root.get_node("Sprite").sprite_frames = frames
+	var attack := Resource.new()
+	attack.set_script(load("res://addons/combat_flow/CombatAttack.cs"))
+	var attacks: Array = combo.get("Attacks").duplicate()
+	attacks.append(attack)
+	combo.set("Attacks", attacks)
+	_problems(root, ["Attack 0: choose an Animation"], "no animation")
+	attack.set("Animation", &"typo")
+	_problems(root, ["Attack 0: there is no animation \"typo\""], "wrong animation")
+	attack.set("Animation", &"slash")
+	_problems(root, [], "all good")
+	frames.set_animation_loop("slash", true)
+	attack.set("ActiveStart", 3)
+	attack.set("HitboxShape", &"Heavy")
+	combo.set("InputAction", &"nope")
+	_problems(root, ["no \"nope\" action", "turn looping off", "ends on frame 2", "no collision shape named \"Heavy\""], "several at once")
+	hitbox.collision_mask = 0
+	hitbox.set("StartActive", true)
+	hitbox.set("FlipWith", root)
+	root.get_node("CombatHurtbox").monitorable = false
+	root.get_node("CombatHurtbox").name = "Renamed"
+	_check(Setup.Checks.scene_problems(root).size() == 8, "hitbox and hurtbox: %s" % Setup.Checks.scene_problems(root))
+	root.get_node("Renamed").free()
+	_check("so it never reacts" in "\n".join(Setup.Checks.problems(root.get_node("CombatKnockback"))), "knockback without a hurtbox")
+	_check("so it never reacts" in "\n".join(Setup.Checks.problems(root.get_node("CombatFlash"))), "flash without a hurtbox")
+
+	await _choose(Setup.CHECK_SCENE, root)
+	_check("Collision Mask is empty" in _setup._dialog.dialog_text, "menu lists the problems")
+
+	# The inspector shows them, and stops when they are fixed.
+	EditorInterface.edit_node(hitbox)
+	await _wait(5)
+	var label: Label = EditorInterface.get_inspector().find_child("CombatWarnings", true, false)
+	_check(label != null and label.visible and "Collision Mask is empty" in label.text, "inspector warns")
+	hitbox.collision_mask = 1
+	hitbox.set("StartActive", false)
+	hitbox.set("FlipWith", null)
+	label = EditorInterface.get_inspector().find_child("CombatWarnings", true, false)
+	label._refresh()
+	_check(not label.visible, "and stops when fixed")
+
+
+func _problems(root: Node, expected: Array, what: String) -> void:
+	var found := Setup.Checks.scene_problems(root)
+	var ok := found.size() == expected.size()
+	for i in mini(found.size(), expected.size()):
+		ok = ok and expected[i] in found[i]
+	_check(ok, "%s: %s" % [what, found])
 
 
 func _art(parts: Array) -> ImageTexture:
