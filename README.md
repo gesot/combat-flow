@@ -3,6 +3,10 @@
 Plug-and-play 2D melee combat for Godot: combos with input buffering, hitboxes,
 health, knockback, hitstop and hit flash. Works in side-view and top-down games.
 
+**[Download the latest release](https://github.com/gesot/combat-flow/releases/latest)**
+and take `combat_flow_csharp_<version>.zip`. It contains only the plugin. The green
+**Code** button downloads this whole project, with the demo and tests.
+
 Your character script stays yours. There is no base class to inherit, no
 autoload and no project setting to change. Every node is useful on its own: a
 crate needs only health and a hurtbox. An optional editor menu adds the nodes to
