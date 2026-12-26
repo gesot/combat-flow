@@ -30,6 +30,12 @@ public partial class CombatComboController : Node
 
     [Export] public AnimationPlayer Player { get; set; }
 
+    /// <summary>
+    /// Optional. The Input Map action that attacks, so no script has to call RequestAttack.
+    /// Ignored while a CombatKnockback next to this node is stunned or a CombatHealth is dead.
+    /// </summary>
+    [Export(PropertyHint.InputName, "loose_mode")] public StringName InputAction { get; set; } = "";
+
     /// <summary>Frames per second used to read attack frame numbers from an AnimationPlayer.</summary>
     [Export(PropertyHint.Range, "1,120,1")] public float PlayerFps { get; set; } = 12f;
 
@@ -66,6 +72,29 @@ public partial class CombatComboController : Node
             CombatUtil.Warn(this, "Hitbox is not assigned, so attacks will not deal damage.");
         if (Attacks.Count == 0)
             CombatUtil.Warn(this, "Attacks is empty.");
+        if (HasInputAction() && !InputMap.HasAction(InputAction))
+            CombatUtil.Warn(this, $"There is no '{InputAction}' action. Add it in Project Settings > Input Map.");
+    }
+
+    // Unhandled input, so clicking a button on screen does not also attack.
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (!HasInputAction() || !InputMap.HasAction(InputAction) || !input.IsActionPressed(InputAction))
+            return;
+        // A held trigger or stick sends many events. Only the first one is a press.
+        if (input is InputEventJoypadMotion && !Input.IsActionJustPressed(InputAction))
+            return;
+        if (CanAct())
+            RequestAttack();
+    }
+
+    private bool HasInputAction() => InputAction != null && !InputAction.IsEmpty;
+
+    private bool CanAct()
+    {
+        Node character = GetParent();
+        return CombatUtil.FindChild<CombatKnockback>(character)?.IsStunned != true
+            && CombatUtil.FindChild<CombatHealth>(character)?.IsDead != true;
     }
 
     /// <summary>Call when the attack button is pressed. Starts now, or as soon as the current attack allows.</summary>

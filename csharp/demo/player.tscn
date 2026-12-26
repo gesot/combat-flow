@@ -77,6 +77,7 @@ script = ExtResource("combo")
 Attacks = Array[ExtResource("attack")]([ExtResource("a1"), ExtResource("a2"), ExtResource("a3")])
 Hitbox = NodePath("../Hitbox")
 Sprite = NodePath("../Sprite")
+InputAction = &"attack"
 
 [node name="Knockback" type="Node" parent="." unique_id=1088672839 node_paths=PackedStringArray("ComboController")]
 script = ExtResource("knockback")

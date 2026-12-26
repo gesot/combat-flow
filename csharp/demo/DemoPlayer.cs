@@ -4,7 +4,8 @@ using Godot;
 
 // An ordinary character script that uses the addon. This is the file to read
 // when adding Combat Flow to your own character: the parts that matter are
-// marked with "Combat Flow".
+// marked with "Combat Flow". The attack button is set in the inspector, in the
+// Combo node's InputAction.
 public partial class DemoPlayer : CharacterBody2D
 {
     [Export] public float Speed { get; set; } = 300f;
@@ -75,14 +76,6 @@ public partial class DemoPlayer : CharacterBody2D
         Velocity = velocity;
         MoveAndSlide();
         UpdateAnimation(direction);
-    }
-
-    // Unhandled input, so clicking an on-screen button does not also attack.
-    public override void _UnhandledInput(InputEvent input)
-    {
-        // Combat Flow: press at any time. Early presses are remembered.
-        if (input.IsActionPressed("attack") && !_knockback.IsStunned && !_health.IsDead)
-            _combo.RequestAttack();
     }
 
     private void OnAttackStarted(CombatAttack attack)

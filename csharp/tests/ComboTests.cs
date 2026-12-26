@@ -306,4 +306,84 @@ public static class ComboTests
         await t.Frames(15);
         Expect(t, rig, "+a -a +b");
     }
+
+    private static async Task Press(TestContext t, InputEvent input)
+    {
+        Input.ParseInputEvent(input);
+        await t.Frames(2);
+    }
+
+    // Uses the demo project's "attack" action.
+    public static async Task InputActionAttacks(TestContext t)
+    {
+        Rig rig = Make(t);
+        await t.Physics(3);
+        var press = new InputEventAction { Action = "attack", Pressed = true };
+        var release = new InputEventAction { Action = "attack", Pressed = false };
+
+        await Press(t, press);
+        t.Check(!rig.Combo.IsAttacking, "nothing happens when InputAction is empty");
+        await Press(t, release);
+
+        rig.Combo.InputAction = "attack";
+        await Press(t, press);
+        t.Check(rig.Combo.IsAttacking, "attacks");
+        await Press(t, release);
+
+        rig.Combo.Cancel();
+        rig.Combo.InputAction = "no_such_action";
+        await Press(t, press);
+        t.Check(!rig.Combo.IsAttacking, "an unknown action is ignored");
+        await Press(t, release);
+    }
+
+    public static async Task InputActionIgnoredWhileStunnedOrDead(TestContext t)
+    {
+        Rig rig = Make(t);
+        rig.Combo.InputAction = "attack";
+        Node body = rig.Combo.GetParent();
+        var health = t.Add(new CombatHealth { MaxHealth = 2 }, body);
+        CombatHurtbox hurtbox = t.Hurtbox(body);
+        var knockback = t.Add(new CombatKnockback { ComboController = rig.Combo }, body);
+        await t.Physics(3);
+        var press = new InputEventAction { Action = "attack", Pressed = true };
+        var release = new InputEventAction { Action = "attack", Pressed = false };
+
+        var stun = new CombatAttack { Damage = 1, Hitstun = 0.2f };
+        hurtbox.ReceiveHit(new CombatHit { Attack = stun, Damage = 1 });
+        t.Check(knockback.IsStunned, "stunned");
+        await Press(t, press);
+        t.Check(!rig.Combo.IsAttacking, "not while stunned");
+        await Press(t, release);
+
+        await t.Physics(20);
+        await Press(t, press);
+        t.Check(rig.Combo.IsAttacking, "after the stun");
+        await Press(t, release);
+
+        rig.Combo.Cancel();
+        hurtbox.ReceiveHit(new CombatHit { Attack = new CombatAttack(), Damage = 5 });
+        t.Check(health.IsDead, "dead");
+        await Press(t, press);
+        t.Check(!rig.Combo.IsAttacking, "not while dead");
+        await Press(t, release);
+    }
+
+    // A half-pressed trigger keeps sending events while it moves.
+    public static async Task HeldTriggerIsOnePress(TestContext t)
+    {
+        const string action = "test_trigger";
+        InputMap.AddAction(action, 0.3f);
+        InputMap.ActionAddEvent(action, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
+        Rig rig = Make(t);
+        rig.Combo.InputAction = action;
+        await t.Physics(3);
+        await Press(t, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.5f });
+        t.Check(rig.Combo.IsAttacking, "the first event attacks");
+        for (int i = 0; i < 25; i++)
+            await Press(t, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.5f + i * 0.02f });
+        Expect(t, rig, "+a -a end");
+        await Press(t, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
+        InputMap.EraseAction(action);
+    }
 }

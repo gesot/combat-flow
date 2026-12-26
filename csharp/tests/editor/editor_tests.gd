@@ -1,0 +1,185 @@
+@tool
+extends EditorPlugin
+# Drives the "Add Combat Setup" menu in a real editor and then quits it. Run by
+# tools/test_editor.sh in a temporary project, never enabled in this one.
+
+const Setup := preload("res://addons/combat_flow/editor/combat_flow_plugin.gd")
+const ALL := ["CombatHealth", "CombatHurtbox", "CombatHitbox", "CombatComboController", "CombatKnockback", "CombatFlash"]
+
+var _failed := 0
+var _path := ""
+var _scenes := 0
+var _setup: Setup
+
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	while EditorInterface.get_resource_filesystem().is_scanning():
+		await get_tree().process_frame
+	await _wait(30)
+	for node in get_parent().get_children():
+		if node is Setup:
+			_setup = node
+	_check(_setup != null, "the plugin is running")
+	if _setup:
+		if OS.get_environment("EXPECT_UNBUILT"):
+			await _test_unbuilt()
+		else:
+			await _test_player()
+			await _test_reopened()
+			await _test_keeps_existing()
+			await _test_breakable()
+			await _test_refusals()
+	print("EDITOR TESTS: %d failed" % _failed)
+	get_tree().quit(mini(_failed, 100))
+
+
+func _test_unbuilt() -> void:
+	var root := await _open(_character())
+	await _choose(Setup.Kind.PLAYER, root)
+	_check("not built" in _setup._dialog.dialog_text, "asks for a build")
+	_equal(2, root.get_child_count(), "nothing added")
+
+
+func _test_player() -> void:
+	var root := await _open(_character())
+	await _choose(Setup.Kind.PLAYER, root)
+	print(_setup._dialog.dialog_text)
+	_equal(["Shape", "Sprite"] + ALL, _names(root), "nodes")
+	var combo := root.get_node("CombatComboController")
+	_check(combo.get("Hitbox") == root.get_node("CombatHitbox"), "combo has the hitbox")
+	_check(combo.get("Sprite") == root.get_node("Sprite"), "combo has the sprite")
+	_equal(&"attack", combo.get("InputAction"), "input action")
+	_check(root.get_node("CombatKnockback").get("ComboController") == combo, "knockback has the combo")
+	_check(root.get_node("CombatFlash").get("Target") == root.get_node("Sprite"), "flash has the sprite")
+	_equal(1, root.get_node("CombatHurtbox").get("Team"), "team")
+	_equal(1, root.get_node("CombatHitbox").get("Team"), "team")
+	var body: CollisionShape2D = root.get_node("Shape")
+	var hurt: CollisionShape2D = root.get_node("CombatHurtbox/CollisionShape2D")
+	_check(hurt.shape != body.shape and hurt.shape.size == body.shape.size and hurt.position == body.position, "hurtbox copies the body")
+	_check(root.get_node("CombatHitbox").position.x > 0, "hitbox in front")
+
+	var undo := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(root))
+	undo.undo()
+	_equal(["Shape", "Sprite"], _names(root), "one undo removes it all")
+	undo.redo()
+	_equal(["Shape", "Sprite"] + ALL, _names(root), "redo")
+	_check(combo.get("Hitbox") == root.get_node("CombatHitbox"), "links after redo")
+
+	await _choose(Setup.Kind.PLAYER, root)
+	_check("Nothing was added" in _setup._dialog.dialog_text, "a second time adds nothing")
+	_equal(8, root.get_child_count(), "no duplicates")
+	EditorInterface.save_scene()
+	# Kept for the game to run, see run_check.gd.
+	DirAccess.copy_absolute(_path, "res://player.tscn")
+
+
+func _test_reopened() -> void:
+	# Godot 4.6.2 crashes when a script reloads a scene that has undo history and a selected node.
+	EditorInterface.get_selection().clear()
+	await _wait(5)
+	EditorInterface.reload_scene_from_path(_path)
+	await _wait(5)
+	var root := EditorInterface.get_edited_scene_root()
+	_equal(8, root.get_child_count(), "saved with the scene")
+	_check(root.get_node("CombatComboController").get("Hitbox") == root.get_node("CombatHitbox"), "link saved")
+	_check(root.get_node("CombatHitbox").get_child_count() == 1, "shape saved")
+
+
+func _test_keeps_existing() -> void:
+	var body := _character()
+	var hurtbox := Area2D.new()
+	hurtbox.set_script(load("res://addons/combat_flow/CombatHurtbox.cs"))
+	hurtbox.name = "MyHurtbox"
+	hurtbox.set("Team", 7)
+	body.add_child(hurtbox)
+	hurtbox.owner = body
+	var root := await _open(body)
+	await _choose(Setup.Kind.ENEMY, root)
+	_equal(8, root.get_child_count(), "only the missing five are added")
+	_check(root.has_node("MyHurtbox") and not root.has_node("CombatHurtbox"), "keeps the hurtbox")
+	_equal(7, root.get_node("CombatHitbox").get("Team"), "joins the existing team")
+	_check(not root.get_node("CombatComboController").get("InputAction"), "enemies have no button")
+
+
+func _test_breakable() -> void:
+	var root := await _open(StaticBody2D.new())
+	await _choose(Setup.Kind.BREAKABLE, root)
+	_equal(["CombatHealth", "CombatHurtbox"], _names(root), "nodes")
+	_equal(0, root.get_node("CombatHurtbox").get("Team"), "no team")
+	_check(root.get_node("CombatHurtbox/CollisionShape2D").shape != null, "has a shape without a body shape")
+
+
+func _test_refusals() -> void:
+	var level := Node2D.new()
+	var player: Node = load("res://player.tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	level.add_child(player)
+	player.owner = level
+	var root := await _open(level)
+	await _choose(Setup.Kind.PLAYER, root)
+	_check("CharacterBody2D" in _setup._dialog.dialog_text, "needs a character")
+	await _choose(Setup.Kind.PLAYER, root.get_child(0))
+	_check("another scene" in _setup._dialog.dialog_text, "not on an instance")
+	await _choose(Setup.Kind.PLAYER, null)
+	_check("Select one node" in _setup._dialog.dialog_text, "needs a selection")
+
+
+func _character() -> Node:
+	var body := CharacterBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.name = "Shape"
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(30, 72)
+	shape.position = Vector2(0, -36)
+	body.add_child(shape)
+	var sprite := AnimatedSprite2D.new()
+	sprite.name = "Sprite"
+	body.add_child(sprite)
+	for child in body.get_children():
+		child.owner = body
+	return body
+
+
+func _open(root: Node) -> Node:
+	root.name = "Root"
+	var scene := PackedScene.new()
+	scene.pack(root)
+	root.free()
+	_scenes += 1
+	_path = "res://test_%d.tscn" % _scenes
+	ResourceSaver.save(scene, _path)
+	EditorInterface.open_scene_from_path(_path)
+	await _wait(5)
+	return EditorInterface.get_edited_scene_root()
+
+
+func _choose(kind: int, node: Node) -> void:
+	EditorInterface.get_selection().clear()
+	if node:
+		EditorInterface.get_selection().add_node(node)
+	await _wait(2)
+	_setup._menu.get_popup().id_pressed.emit(kind)
+	await _wait(2)
+	_setup._dialog.hide()
+
+
+func _names(root: Node) -> Array:
+	return root.get_children().map(func(child: Node) -> String: return child.name)
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await get_tree().process_frame
+
+
+func _equal(expected: Variant, actual: Variant, what: String) -> void:
+	_check(expected == actual, "%s: expected %s, got %s" % [what, expected, actual])
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+	print("%s %s" % ["PASS" if ok else "FAIL", what])
