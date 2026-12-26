@@ -24,6 +24,10 @@ unzip it, open `project.godot` in Godot, build, and press F5. For your own game:
 
 The `Combat...` nodes now show up in **Create New Node**.
 
+To update, replace the folder and build again. If the editor still asks for a build,
+use **Rebuild Project** in the **MSBuild** panel: files from a zip keep their old
+dates, so a normal build may skip them.
+
 To remove the addon, turn the plugin off, delete the `Combat...` nodes from your
 scenes, then delete the folder.
 

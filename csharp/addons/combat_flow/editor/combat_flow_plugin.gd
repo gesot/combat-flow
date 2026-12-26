@@ -7,7 +7,7 @@ extends EditorPlugin
 enum Kind { PLAYER, ENEMY, BREAKABLE }
 
 const CHECK_SCENE := 3
-const NOT_BUILT := "The C# project is not built yet.\nPress the Build button (the hammer, top right) and try again.\n\nNo hammer? Use Project > Tools > C# > Create C# solution first."
+const NOT_BUILT := "The C# project needs a build.\nPress the Build button (the hammer, top right) and try again.\nIf this message stays, use Rebuild Project in the MSBuild panel at the bottom.\n\nNo hammer? Use Project > Tools > C# > Create C# solution first."
 const Checks := preload("combat_checks.gd")
 const CombatInspector := preload("combat_inspector.gd")
 

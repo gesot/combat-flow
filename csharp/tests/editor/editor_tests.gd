@@ -43,8 +43,12 @@ func _run() -> void:
 func _test_unbuilt() -> void:
 	var root := await _open(_character())
 	await _choose(Setup.Kind.PLAYER, root)
-	_check("not built" in _setup._dialog.dialog_text, "asks for a build")
+	_check("needs a build" in _setup._dialog.dialog_text, "asks for a build")
 	_equal(2, root.get_child_count(), "nothing added")
+	var combo := Node.new()
+	combo.set_script(load("res://addons/combat_flow/CombatComboController.cs"))
+	_check("Press Build" in "".join(Setup.Checks.problems(combo)), "the inspector asks for a build")
+	combo.free()
 
 
 func _test_player() -> void:

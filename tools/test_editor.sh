@@ -54,6 +54,13 @@ run() {
 
 echo "== Before the first build"
 EXPECT_UNBUILT=1 run --editor
+echo "== After an update, with the old build"
+ATTACK="$GAME/addons/combat_flow/CombatAttack.cs"
+cp "$ATTACK" "$GAME/attack.txt"
+sed -i 's/\[Export\] public StringName HitboxShape/public StringName HitboxShape/' "$ATTACK"
+dotnet build "$GAME/Game.csproj" -v quiet -nologo -clp:ErrorsOnly
+cp "$GAME/attack.txt" "$ATTACK"
+EXPECT_UNBUILT=1 run --editor
 echo "== After building"
 dotnet build "$GAME/Game.csproj" -v quiet -nologo -clp:ErrorsOnly
 run --editor

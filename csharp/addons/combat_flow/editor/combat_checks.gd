@@ -8,6 +8,14 @@ extends RefCounted
 
 const ADDON := "res://addons/combat_flow/"
 
+# The newest setting of each class. One that is missing means that the last build
+# is older than the addon's files, as happens after an update.
+const NEWEST := {
+	"CombatComboController": "InputAction",
+	"CombatHitbox": "FlipWith",
+	"CombatAttack": "HitboxShape",
+}
+
 
 ## True if the node or resource has this addon script, or one that extends it.
 static func is_type(object: Object, type: String) -> bool:
@@ -30,27 +38,32 @@ static func find(parent: Node, type: String) -> Node:
 	return null
 
 
-## Without a build, Godot does not know the exported properties.
+## Godot only knows the settings that were there at the last build.
 static func is_built() -> bool:
-	var script: Script = load(ADDON + "CombatComboController.cs")
-	return script != null and script.get_script_property_list().any(
-			func(property: Dictionary) -> bool: return property.name == "InputAction")
+	for type: String in NEWEST:
+		var script: Script = load(ADDON + type + ".cs")
+		if not script or not script.get_script_property_list().any(
+				func(property: Dictionary) -> bool: return property.name == NEWEST[type]):
+			return false
+	return true
 
 
 ## What is wrong with one node. Empty for nodes that are fine or not from the addon.
 static func problems(node: Node) -> PackedStringArray:
-	if not node.get_script() or not is_built():
+	if not node.get_script():
 		return []
-	if is_type(node, "CombatComboController"):
-		return _combo(node)
-	if is_type(node, "CombatHitbox"):
-		return _hitbox(node)
-	if is_type(node, "CombatHurtbox"):
-		return _hurtbox(node)
-	if is_type(node, "CombatKnockback"):
-		return _knockback(node)
-	if is_type(node, "CombatFlash"):
-		return _flash(node)
+	var checks := {
+		"CombatComboController": _combo,
+		"CombatHitbox": _hitbox,
+		"CombatHurtbox": _hurtbox,
+		"CombatKnockback": _knockback,
+		"CombatFlash": _flash,
+	}
+	for type: String in checks:
+		if is_type(node, type):
+			if not is_built():
+				return ["The C# project needs a build. Press Build (the hammer, top right). If this message stays, use Rebuild Project in the MSBuild panel at the bottom."]
+			return checks[type].call(node)
 	return []
 
 
