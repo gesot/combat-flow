@@ -56,12 +56,13 @@ Team = 1
 position = Vector2(0, -36)
 shape = SubResource("body")
 
-[node name="Hitbox" type="Area2D" parent="." unique_id=274634361]
+[node name="Hitbox" type="Area2D" parent="." unique_id=274634361 node_paths=PackedStringArray("FlipWith")]
 position = Vector2(58, -56)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("hitbox")
 Team = 1
+FlipWith = NodePath("../Sprite")
 
 [node name="LightShape" type="CollisionShape2D" parent="Hitbox" unique_id=1225754446]
 position = Vector2(4, 0)

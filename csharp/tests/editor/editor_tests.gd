@@ -33,6 +33,7 @@ func _run() -> void:
 			await _test_keeps_existing()
 			await _test_breakable()
 			await _test_character_without_shape()
+			await _test_fits_the_art()
 			await _test_refusals()
 	print("EDITOR TESTS: %d failed" % _failed)
 	get_tree().quit(mini(_failed, 100))
@@ -56,6 +57,7 @@ func _test_player() -> void:
 	_equal(&"attack", combo.get("InputAction"), "input action")
 	_check(root.get_node("CombatKnockback").get("ComboController") == combo, "knockback has the combo")
 	_check(root.get_node("CombatFlash").get("Target") == root.get_node("Sprite"), "flash has the sprite")
+	_check(root.get_node("CombatHitbox").get("FlipWith") == root.get_node("Sprite"), "hitbox turns with the sprite")
 	_equal(1, root.get_node("CombatHurtbox").get("Team"), "team")
 	_equal(1, root.get_node("CombatHitbox").get("Team"), "team")
 	var body: CollisionShape2D = root.get_node("Shape")
@@ -113,7 +115,7 @@ func _test_breakable() -> void:
 	_equal(["CombatHealth", "CombatHurtbox"], _names(root), "nodes")
 	_equal(0, root.get_node("CombatHurtbox").get("Team"), "no team")
 	_check("pass through" in _setup._dialog.dialog_text, "says that the body has no shape")
-	_check(root.get_node("CombatHurtbox/CollisionShape2D").shape != null, "has a shape without a body shape")
+	_equal(Vector2(40, 40), root.get_node("CombatHurtbox/CollisionShape2D").shape.size, "a default shape when there is nothing to fit")
 
 
 func _test_character_without_shape() -> void:
@@ -123,6 +125,45 @@ func _test_character_without_shape() -> void:
 	_check("cannot stand on floors" in _setup._dialog.dialog_text, "says that the character has no shape")
 	await _choose(Setup.Kind.PLAYER, root)
 	_check("cannot stand on floors" in _setup._dialog.dialog_text, "still says so when nothing is added")
+
+
+# 100x100 art drawn at double size: a 20x50 body with its feet 10 above the bottom
+# edge, a thin sword behind it, and an attack that reaches x = 90.
+func _test_fits_the_art() -> void:
+	var body := Rect2i(40, 40, 20, 50)
+	var frames := SpriteFrames.new()
+	frames.add_animation("idle")
+	frames.add_frame("idle", _art([body, Rect2i(10, 60, 30, 4)]))
+	frames.add_animation("Attack_1")
+	frames.add_frame("Attack_1", _art([body]))
+	frames.add_frame("Attack_1", _art([body, Rect2i(60, 30, 30, 8)]))
+	for flipped in [false, true]:
+		var character := CharacterBody2D.new()
+		var sprite := AnimatedSprite2D.new()
+		sprite.name = "Sprite"
+		sprite.sprite_frames = frames
+		sprite.animation = "idle"
+		sprite.position = Vector2(0, -80)
+		sprite.scale = Vector2(2, 2)
+		sprite.flip_h = flipped
+		character.add_child(sprite)
+		sprite.owner = character
+		var root := await _open(character)
+		await _choose(Setup.Kind.PLAYER, root)
+		var hurt: CollisionShape2D = root.get_node("CombatHurtbox/CollisionShape2D")
+		_equal([Vector2(40, 100), Vector2(0, -50)], [hurt.shape.size, hurt.position], "hurtbox fits the body, not the sword")
+		var hitbox: Area2D = root.get_node("CombatHitbox")
+		var size: Vector2 = hitbox.get_child(0).shape.size
+		if not flipped:
+			# From the middle to 80 ahead, and from the raised sword down to the feet.
+			_equal([Vector2(80, 120), Vector2(40, -60)], [size, hitbox.position], "hitbox fits the attacks")
+
+
+func _art(parts: Array) -> ImageTexture:
+	var image := Image.create_empty(100, 100, false, Image.FORMAT_RGBA8)
+	for part: Rect2i in parts:
+		image.fill_rect(part, Color.WHITE)
+	return ImageTexture.create_from_image(image)
 
 
 func _test_refusals() -> void:

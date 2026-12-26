@@ -47,7 +47,9 @@ Player (CharacterBody2D)
 └── CombatFlash
 ```
 
-Then resize the two shapes to fit your art. They only detect hits: to stand on
+The two shapes are fitted to your art: the hurtbox to the body's own shape or the
+drawn body, the hitbox to animations with "attack" in their name. Check them and
+adjust. They only detect hits: to stand on
 floors, the player also needs a `CollisionShape2D` of its own, directly under
 `Player`. You can also add the nodes by hand. To
 attack, a player needs only `CombatHitbox` and `CombatComboController`.
@@ -94,12 +96,21 @@ itself. Do the same if you add the boxes by hand.
 
 ### Turning around
 
-Mirror the hitbox's position. Do not give it a negative scale.
+Set the hitbox's `FlipWith` to your sprite, and only change the sprite. **Add Combat
+Setup** does this for you.
 
 ```csharp
 sprite.FlipH = facing < 0;
-hitbox.Position = new Vector2(46 * facing, hitbox.Position.Y);
 ```
+
+If your script moves the hitbox itself, leave `FlipWith` empty. Never turn a hitbox
+with a negative scale, because Godot's physics does not support it.
+
+### Attacks with a different reach
+
+Put several collision shapes under the hitbox and give them names, such as
+`LightShape` and `HeavyShape`. Then type the name in each attack's `HitboxShape`.
+Only that shape hits during the attack. The demo player works this way.
 
 ### Breakable crate
 
@@ -174,6 +185,7 @@ Combo.AttackStarted += attack => PlaySwingSound();
 | `Animation` | | Animation to play. Not needed when used only by a hitbox |
 | `ActiveStart`, `ActiveEnd` | 0, 0 | Frames that deal damage, inclusive. An end below the start never hits |
 | `ChainFrom` | -1 | First frame where a buffered press may start the next attack. -1 waits for the animation to end |
+| `HitboxShape` | | Name of the shape under the hitbox to use. Empty uses the shapes as set in the scene |
 | `Damage` | 1 | 0 still lands and knocks back. Negative counts as 0 |
 | `Knockback` | (0, 0) | Speed given to the target. Negative Y is up |
 | `KnockbackMode` | SideView | `SideView`: X points away from the attacker, Y as written. `Radial`: directly away |
@@ -204,6 +216,7 @@ Combo.AttackStarted += attack => PlaySwingSound();
 | `Team` (0) | The same non-zero team cannot hurt itself. 0 hits and is hit by everyone |
 | `Attacker` | Never hit by this box; knockback points away from it. When empty: the nearest parent that is a physics body or has a `CombatHealth`, otherwise the box itself |
 | `DefaultAttack`, `StartActive`, `RehitInterval` | For spikes and contact damage. An interval of 0 hits each target once per activation |
+| `FlipWith` | Optional sprite. The box changes sides when its `FlipH` changes. `ConvexPolygonShape2D` shapes move but are not mirrored |
 | `Activate(attack)`, `Deactivate()`, `IsActive` | For use without a combo controller |
 | Signals | `HitLanded(hit)`, `HitBlocked(hit)` |
 

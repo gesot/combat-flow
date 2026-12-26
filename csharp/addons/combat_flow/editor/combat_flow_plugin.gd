@@ -83,10 +83,14 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 		_add(undo, target, root, _make(Node.new(), "CombatHealth"), added)
 
 	var body_shape := _find_shape(target)
+	var sprite: Node2D = _find_class(target, "AnimatedSprite2D")
+	if not sprite:
+		sprite = _find_class(target, "Sprite2D")
+	var body := _body_rect(target, body_shape, sprite)
 	if not old_hurtbox:
 		var hurtbox := _make(Area2D.new(), "CombatHurtbox")
 		hurtbox.set("Team", team)
-		hurtbox.add_child(_make_hurt_shape(body_shape))
+		hurtbox.add_child(_make_hurt_shape(body_shape, body))
 		_add(undo, target, root, hurtbox, added)
 
 	if fights:
@@ -94,10 +98,11 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 		if not hitbox:
 			hitbox = _make(Area2D.new(), "CombatHitbox")
 			hitbox.set("Team", team)
-			_place_in_front(hitbox, body_shape)
+			_place_in_front(hitbox, target, sprite, body)
 			_add(undo, target, root, hitbox, added)
+			# Only for a new box. The user's script may already move an old one.
+			_link(undo, hitbox, "FlipWith", sprite)
 
-		var sprite := _find_class(target, "AnimatedSprite2D")
 		var combo := _find(target, "CombatComboController")
 		if not combo:
 			combo = _make(Node.new(), "CombatComboController")
@@ -105,7 +110,7 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 				combo.set("InputAction", &"attack")
 			_add(undo, target, root, combo, added)
 		_link(undo, combo, "Hitbox", hitbox)
-		if sprite:
+		if sprite is AnimatedSprite2D:
 			_link(undo, combo, "Sprite", sprite)
 		elif not combo.get("Sprite"):
 			_link(undo, combo, "Player", _find_class(target, "AnimationPlayer"))
@@ -119,7 +124,7 @@ func add_setup(kind: int, target: Node2D, root: Node) -> String:
 		if not _find(target, "CombatFlash"):
 			var flash := _make(Node.new(), "CombatFlash")
 			_add(undo, target, root, flash, added)
-			_link(undo, flash, "Target", sprite if sprite else _find_class(target, "Sprite2D"))
+			_link(undo, flash, "Target", sprite)
 
 	undo.commit_action()
 	return _describe(kind, target, added) + _body_shape_note(target)
@@ -131,12 +136,12 @@ func _describe(kind: int, target: Node, added: Array[String]) -> String:
 	var text := "Added to \"%s\": %s.\nUndo with Ctrl+Z.\n\nNext:\n" % [target.name, ", ".join(added)]
 	var steps: Array[String] = []
 	if "CombatHurtbox" in added:
-		steps.append("Fit the shape under CombatHurtbox to the part that can be hit.")
+		steps.append("Check that the shape under CombatHurtbox covers the part that can be hit.")
 	if kind == Kind.BREAKABLE:
 		steps.append("Decide what happens when CombatHealth sends its Died signal.")
 	else:
 		if "CombatHitbox" in added:
-			steps.append("Fit the shape under CombatHitbox to where the weapon reaches.")
+			steps.append("Check that the shape under CombatHitbox covers where the weapon reaches.")
 		var combo := _find(target, "CombatComboController")
 		if not combo.get("Sprite") and not combo.get("Player"):
 			steps.append("Set Sprite or Player in CombatComboController.")
@@ -229,30 +234,120 @@ func _find_shape(target: Node) -> CollisionShape2D:
 	return null
 
 
-# The hurtbox starts as a copy of the body's own shape.
-func _make_hurt_shape(body_shape: CollisionShape2D) -> CollisionShape2D:
-	var node := CollisionShape2D.new()
-	node.name = "CollisionShape2D"
-	if body_shape:
-		# A copy, so that resizing it does not resize the body.
-		node.shape = body_shape.shape.duplicate()
-		node.transform = body_shape.transform
-	else:
-		node.shape = RectangleShape2D.new()
-		node.shape.size = Vector2(40, 40)
+# The hurtbox starts as a copy of the body's own shape, or else covers the drawn body.
+func _make_hurt_shape(body_shape: CollisionShape2D, body: Rect2) -> CollisionShape2D:
+	if not body_shape:
+		return _make_box(body.size, body.get_center())
+	var node := _make_box(Vector2.ONE, Vector2.ZERO)
+	# A copy, so that resizing it does not resize the body.
+	node.shape = body_shape.shape.duplicate()
+	node.transform = body_shape.transform
 	return node
 
 
-# From the middle of the body to one body length ahead, facing right. The hitbox
-# itself is moved, not its shape, so turning around only has to mirror its position.
-func _place_in_front(hitbox: Area2D, body_shape: CollisionShape2D) -> void:
-	var body := Rect2(-20, -20, 40, 40)
-	if body_shape:
-		body = body_shape.transform * body_shape.shape.get_rect()
-	var reach := maxf(body.size.x, body.size.y)
+# From the middle of the body to as far as the attack animations are drawn, facing
+# right, or one body length ahead when there are none. The hitbox itself is moved,
+# not its shape, so turning around only has to mirror its position.
+func _place_in_front(hitbox: Area2D, target: Node, sprite: Node2D, body: Rect2) -> void:
+	var middle := body.get_center().x
+	var length := maxf(body.size.x, body.size.y)
+	var area := Rect2(middle, body.position.y, length, body.size.y)
+	var drawn := _attack_art(target, sprite)
+	if drawn.end.x > middle:
+		area = Rect2(middle, drawn.position.y, drawn.end.x - middle, drawn.size.y)
+	hitbox.position = area.get_center().round()
+	hitbox.add_child(_make_box(area.size, Vector2.ZERO))
+
+
+func _make_box(size: Vector2, position: Vector2) -> CollisionShape2D:
 	var node := CollisionShape2D.new()
 	node.name = "CollisionShape2D"
 	node.shape = RectangleShape2D.new()
-	node.shape.size = Vector2(reach, body.size.y).round()
-	hitbox.position = (body.get_center() + Vector2(reach / 2.0, 0)).round()
-	hitbox.add_child(node)
+	node.shape.size = size.round().max(Vector2.ONE)
+	node.position = position.round()
+	return node
+
+
+# Where the body is, relative to target: its own shape, else what the sprite draws.
+func _body_rect(target: Node, body_shape: CollisionShape2D, sprite: Node2D) -> Rect2:
+	if body_shape:
+		return body_shape.transform * body_shape.shape.get_rect()
+	var drawn := Rect2()
+	if sprite is AnimatedSprite2D and sprite.sprite_frames:
+		var frames: SpriteFrames = sprite.sprite_frames
+		if frames.has_animation(&"idle") and frames.get_frame_count(&"idle") > 0:
+			drawn = _drawn_rect(target, sprite, frames.get_frame_texture(&"idle", 0), true)
+		elif frames.has_animation(sprite.animation):
+			drawn = _drawn_rect(target, sprite, frames.get_frame_texture(sprite.animation, sprite.frame), true)
+	elif sprite is Sprite2D and sprite.hframes * sprite.vframes == 1 and not sprite.region_enabled:
+		drawn = _drawn_rect(target, sprite, sprite.texture, true)
+	return drawn if drawn.has_area() else Rect2(-20, -20, 40, 40)
+
+
+# Everything drawn by the animations with "attack" in their name.
+func _attack_art(target: Node, sprite: Node2D) -> Rect2:
+	var result := Rect2()
+	if not sprite is AnimatedSprite2D or not sprite.sprite_frames:
+		return result
+	var frames: SpriteFrames = sprite.sprite_frames
+	for animation in frames.get_animation_names():
+		if not "attack" in animation.to_lower():
+			continue
+		for i in frames.get_frame_count(animation):
+			var drawn := _drawn_rect(target, sprite, frames.get_frame_texture(animation, i), false)
+			if drawn.has_area():
+				result = result.merge(drawn) if result.has_area() else drawn
+	return result
+
+
+# The part of a sprite's texture that is not transparent, relative to target.
+func _drawn_rect(target: Node, sprite: Node2D, texture: Texture2D, body_only: bool) -> Rect2:
+	var image := texture.get_image() if texture else null
+	if not image or image.is_empty():
+		return Rect2()
+	if image.is_compressed() and image.decompress() != OK:
+		return Rect2()
+	var used := image.get_used_rect()
+	if not used.has_area():
+		return Rect2()
+	if body_only:
+		used = _without_thin_parts(image, used)
+
+	var size := Vector2(image.get_size())
+	var rect := Rect2(used)
+	if sprite.flip_h:
+		rect.position.x = size.x - rect.end.x
+	if sprite.flip_v:
+		rect.position.y = size.y - rect.end.y
+	rect.position += sprite.offset
+	if sprite.centered:
+		rect.position -= size / 2.0
+	var to_target := Transform2D.IDENTITY
+	var node: Node = sprite
+	while node is Node2D and node != target:
+		to_target = node.transform * to_target
+		node = node.get_parent()
+	return to_target * rect
+
+
+# Cuts away the sides where little is drawn, such as a sword or an outstretched arm.
+func _without_thin_parts(image: Image, used: Rect2i) -> Rect2i:
+	# Large art is sampled, so that this stays instant.
+	var step := maxi(1, maxi(used.size.x, used.size.y) / 128)
+	var columns: Array[int] = []
+	for x in range(used.position.x, used.end.x, step):
+		var count := 0
+		for y in range(used.position.y, used.end.y, step):
+			if image.get_pixel(x, y).a > 0.5:
+				count += 1
+		columns.append(count)
+	var enough: int = columns.max() / 2
+	var first := 0
+	var last := columns.size() - 1
+	while first < last and columns[first] < enough:
+		first += 1
+	while last > first and columns[last] < enough:
+		last -= 1
+	var left := used.position.x + first * step
+	var right := mini(used.position.x + (last + 1) * step, used.end.x)
+	return Rect2i(left, used.position.y, right - left, used.size.y)

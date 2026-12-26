@@ -32,6 +32,13 @@ public partial class CombatHitbox : Area2D
     /// <summary>Seconds before the same target can be hit again. 0 means once per activation.</summary>
     [Export(PropertyHint.Range, "0,5,0.05,or_greater,suffix:s")] public float RehitInterval { get; set; }
 
+    /// <summary>
+    /// Optional. An AnimatedSprite2D or Sprite2D. Whenever its FlipH changes, this box moves to the
+    /// other side of its parent. Place the box to match the sprite as it is in the scene. Leave
+    /// empty if your script already moves the box.
+    /// </summary>
+    [Export] public Node2D FlipWith { get; set; }
+
     public bool IsActive => _current != null;
 
     private sealed class Activation
@@ -49,9 +56,18 @@ public partial class CombatHitbox : Area2D
     private readonly List<Activation> _activations = new();
     private Activation _current;
     private bool _warnedMonitoring;
+    private bool _flipped;
+    private string _warnedShape;
+
+    // Whether the scene had each shape disabled, from before an attack first chose its own.
+    private readonly Dictionary<Node2D, bool> _sceneShapes = new();
+    private bool _shapeChosen;
 
     public override void _Ready()
     {
+        _flipped = SpriteFlipped() ?? false;
+        if (FlipWith != null && SpriteFlipped() == null)
+            CombatUtil.Warn(this, "FlipWith must be an AnimatedSprite2D or a Sprite2D.");
         if (StartActive)
             Activate();
     }
@@ -79,6 +95,8 @@ public partial class CombatHitbox : Area2D
             return;
         }
 
+        FollowFlip();
+        UseShape(attack.HitboxShape);
         _current = new Activation { Attack = attack, StaleUntil = CombatUtil.StaleUntil() };
         _activations.Add(_current);
     }
@@ -91,8 +109,86 @@ public partial class CombatHitbox : Area2D
         _current = null;
     }
 
+    private bool? SpriteFlipped()
+    {
+        if (!IsInstanceValid(FlipWith))
+            return null;
+        return FlipWith switch
+        {
+            AnimatedSprite2D sprite => sprite.FlipH,
+            Sprite2D sprite => sprite.FlipH,
+            _ => null,
+        };
+    }
+
+    // Mirrors the box and everything in it. A negative scale would be simpler,
+    // but Godot's physics does not support it.
+    private void FollowFlip()
+    {
+        bool flipped = SpriteFlipped() ?? _flipped;
+        if (flipped == _flipped)
+            return;
+        _flipped = flipped;
+
+        Mirror(this);
+        foreach (Node2D shape in CombatUtil.Shapes(this))
+        {
+            Mirror(shape);
+            if (shape is CollisionPolygon2D polygon)
+            {
+                Vector2[] points = polygon.Polygon;
+                for (int i = 0; i < points.Length; i++)
+                    points[i].X = -points[i].X;
+                polygon.Polygon = points;
+            }
+        }
+
+        // What overlapped on the old side must not be hit.
+        foreach (Activation activation in _activations)
+        {
+            if (!activation.Closed)
+                activation.StaleUntil = CombatUtil.StaleUntil();
+        }
+    }
+
+    private static void Mirror(Node2D node)
+    {
+        node.Position = new Vector2(-node.Position.X, node.Position.Y);
+        node.Rotation = -node.Rotation;
+    }
+
+    // Leaves the shapes alone until an attack asks for one, so a script may still switch them.
+    private void UseShape(StringName name)
+    {
+        Node2D wanted = null;
+        if (name != null && !name.IsEmpty)
+        {
+            foreach (Node2D shape in CombatUtil.Shapes(this))
+            {
+                if (shape.Name == name)
+                    wanted = shape;
+            }
+            if (wanted == null && _warnedShape != name)
+            {
+                CombatUtil.Warn(this, $"Has no collision shape named '{name}'. The attack uses the shapes as set in the scene.");
+                _warnedShape = name;
+            }
+        }
+
+        if (wanted == null && !_shapeChosen)
+            return;
+        _shapeChosen = wanted != null;
+        foreach (Node2D shape in CombatUtil.Shapes(this))
+        {
+            _sceneShapes.TryAdd(shape, CombatUtil.IsDisabled(shape));
+            // Deferred, because an attack may start from a physics signal. It still happens before the next physics step.
+            shape.SetDeferred(CollisionShape2D.PropertyName.Disabled, wanted != null ? shape != wanted : _sceneShapes[shape]);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
+        FollowFlip();
         if (_activations.Count == 0)
             return;
 
