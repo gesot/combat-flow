@@ -25,7 +25,6 @@ public partial class DemoEnemy : CharacterBody2D
 
     private bool _aggressive = true;
     private AnimatedSprite2D _sprite = null!;
-    private CombatHitbox _hitbox = null!;
     private CombatHealth _health = null!;
     private CombatComboController _combo = null!;
     private CombatKnockback _knockback = null!;
@@ -35,7 +34,6 @@ public partial class DemoEnemy : CharacterBody2D
     public override void _Ready()
     {
         _sprite = GetNode<AnimatedSprite2D>("Sprite");
-        _hitbox = GetNode<CombatHitbox>("Hitbox");
         _health = GetNode<CombatHealth>("Health");
         _combo = GetNode<CombatComboController>("Combo");
         _knockback = GetNode<CombatKnockback>("Knockback");
@@ -60,7 +58,7 @@ public partial class DemoEnemy : CharacterBody2D
             Vector2 gap = Target.GlobalPosition - GlobalPosition;
             if (gap.Length() < SightRange)
             {
-                Face(gap.X);
+                _sprite.FlipH = gap.X < 0f;
                 if (Mathf.Abs(gap.X) > AttackRange)
                     move = Mathf.Sign(gap.X);
                 else if (_pause <= 0.0 && Mathf.Abs(gap.Y) < 60f)
@@ -77,21 +75,6 @@ public partial class DemoEnemy : CharacterBody2D
     }
 
     private bool TargetIsDead() => Target?.GetNodeOrNull<CombatHealth>("Health")?.IsDead == true;
-
-    private void Face(float direction)
-    {
-        bool left = direction < 0f;
-        if (_sprite.FlipH == left)
-            return;
-        _sprite.FlipH = left;
-        // Mirror the hitbox and the shapes inside it, so they can be placed anywhere in the editor.
-        _hitbox.Position *= new Vector2(-1f, 1f);
-        foreach (Node child in _hitbox.GetChildren())
-        {
-            if (child is CollisionShape2D shape)
-                shape.Position *= new Vector2(-1f, 1f);
-        }
-    }
 
     // Play would restart a finished animation, so the character would die or flinch twice.
     private void Animate(string name)

@@ -4,7 +4,8 @@ using Godot;
 
 // An ordinary character script that uses the addon. This is the file to read
 // when adding Combat Flow to your own character: the parts that matter are
-// marked with "Combat Flow".
+// marked with "Combat Flow". The attack button is set in the inspector, in the
+// Combo node's InputAction.
 public partial class DemoPlayer : CharacterBody2D
 {
     [Export] public float Speed { get; set; } = 300f;
@@ -12,27 +13,21 @@ public partial class DemoPlayer : CharacterBody2D
     [Export] public float Gravity { get; set; } = 1500f;
 
     private AnimatedSprite2D _sprite = null!;
-    private CombatHitbox _hitbox = null!;
     private CombatHealth _health = null!;
     private CombatComboController _combo = null!;
     private CombatKnockback _knockback = null!;
     private DemoSounds _sounds = null!;
     private Vector2 _spawn;
-    private CollisionShape2D _lightShape = null!;
-    private CollisionShape2D _heavyShape = null!;
     private int _facing = 1;
 
     public override void _Ready()
     {
         _sprite = GetNode<AnimatedSprite2D>("Sprite");
-        _hitbox = GetNode<CombatHitbox>("Hitbox");
         _health = GetNode<CombatHealth>("Health");
         _combo = GetNode<CombatComboController>("Combo");
         _knockback = GetNode<CombatKnockback>("Knockback");
         _sounds = GetNode<DemoSounds>("Sounds");
         _spawn = Position;
-        _lightShape = GetNode<CollisionShape2D>("Hitbox/LightShape");
-        _heavyShape = GetNode<CollisionShape2D>("Hitbox/HeavyShape");
 
         // Combat Flow: react to what happens.
         _combo.AttackStarted += OnAttackStarted;
@@ -77,20 +72,9 @@ public partial class DemoPlayer : CharacterBody2D
         UpdateAnimation(direction);
     }
 
-    // Unhandled input, so clicking an on-screen button does not also attack.
-    public override void _UnhandledInput(InputEvent input)
-    {
-        // Combat Flow: press at any time. Early presses are remembered.
-        if (input.IsActionPressed("attack") && !_knockback.IsStunned && !_health.IsDead)
-            _combo.RequestAttack();
-    }
-
     private void OnAttackStarted(CombatAttack attack)
     {
-        // The first two hits reach a little further than the last one.
         bool heavy = attack.Damage > 1;
-        _lightShape.Disabled = heavy;
-        _heavyShape.Disabled = !heavy;
 
         // Allow turning between combo hits, and step into each swing.
         float direction = Input.GetAxis("move_left", "move_right");
@@ -103,18 +87,9 @@ public partial class DemoPlayer : CharacterBody2D
 
     private void Face(float direction)
     {
-        int facing = direction < 0f ? -1 : 1;
-        if (facing == _facing)
-            return;
-        _facing = facing;
-        _sprite.FlipH = facing < 0;
-        // Mirror the hitbox and the shapes inside it, so they can be placed anywhere in the editor.
-        _hitbox.Position *= new Vector2(-1f, 1f);
-        foreach (Node child in _hitbox.GetChildren())
-        {
-            if (child is CollisionShape2D shape)
-                shape.Position *= new Vector2(-1f, 1f);
-        }
+        _facing = direction < 0f ? -1 : 1;
+        // Combat Flow: the hitbox follows, because its FlipWith is this sprite.
+        _sprite.FlipH = _facing < 0;
     }
 
     private void UpdateAnimation(float direction)

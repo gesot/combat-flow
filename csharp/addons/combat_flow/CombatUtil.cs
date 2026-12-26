@@ -44,21 +44,33 @@ internal static class CombatUtil
         }
     }
 
-    /// <summary>Average position of an area's shapes, since the area itself often sits at the character's feet.</summary>
+    /// <summary>Average position of an area's enabled shapes, since the area itself often sits at the character's feet.</summary>
     public static Vector2 ShapeCenter(Area2D area)
     {
         Vector2 sum = Vector2.Zero;
         int count = 0;
-        foreach (Node child in area.GetChildren())
+        foreach (Node2D shape in Shapes(area))
         {
-            if (child is CollisionShape2D or CollisionPolygon2D)
-            {
-                sum += ((Node2D)child).GlobalPosition;
-                count++;
-            }
+            if (IsDisabled(shape))
+                continue;
+            sum += shape.GlobalPosition;
+            count++;
         }
         return count > 0 ? sum / count : area.GlobalPosition;
     }
+
+    /// <summary>The CollisionShape2D and CollisionPolygon2D children of an area.</summary>
+    public static IEnumerable<Node2D> Shapes(Area2D area)
+    {
+        foreach (Node child in area.GetChildren())
+        {
+            if (child is CollisionShape2D or CollisionPolygon2D)
+                yield return (Node2D)child;
+        }
+    }
+
+    public static bool IsDisabled(Node2D shape) =>
+        shape is CollisionShape2D { Disabled: true } or CollisionPolygon2D { Disabled: true };
 
     /// <summary>
     /// The last physics tick whose overlaps may not include a change made right now.

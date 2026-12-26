@@ -238,4 +238,115 @@ public static class HitboxTests
         await t.Physics(4);
         t.Equal(9, target.Health.Current, "hp");
     }
+
+    // A hitbox in front of an attacker at the origin, a target on each side.
+    private static (CombatHitbox Box, Sprite2D Sprite, CombatHealth Right, CombatHealth Left) Turning(TestContext t, bool flipped = false)
+    {
+        var body = t.Add(new CharacterBody2D());
+        var sprite = t.Add(new Sprite2D { FlipH = flipped }, body);
+        var box = new CombatHitbox { Position = new Vector2(40, 0), FlipWith = sprite };
+        box.AddChild(new CollisionShape2D { Position = new Vector2(10, 0), Shape = new RectangleShape2D { Size = new Vector2(20, 20) } });
+        t.Add(box, body);
+        return (box, sprite, t.Target(new Vector2(50, 0)).Health, t.Target(new Vector2(-50, 0)).Health);
+    }
+
+    public static async Task FlipWithTurnsTheBox(TestContext t)
+    {
+        var rig = Turning(t);
+        await t.Physics(4);
+        rig.Sprite.FlipH = true;
+        await t.Physics(4);
+        t.Equal(new Vector2(-40, 0), rig.Box.Position, "box");
+        rig.Box.Activate(One);
+        await t.Physics(5);
+        t.Equal((10, 9), (rig.Right.Current, rig.Left.Current), "hits the left");
+        rig.Box.Deactivate();
+        rig.Sprite.FlipH = false;
+        rig.Box.Activate(One);
+        await t.Physics(5);
+        t.Equal((9, 9), (rig.Right.Current, rig.Left.Current), "turning and attacking at once hits only the right");
+        t.Equal(new Vector2(40, 0), rig.Box.Position, "back");
+    }
+
+    public static async Task TurningDuringAnAttackNeverHitsTheOldSide(TestContext t)
+    {
+        var rig = Turning(t);
+        rig.Right.GetParent<Node2D>().Position = new Vector2(50, 300);
+        await t.Physics(4);
+        rig.Box.Activate(One);
+        await t.Physics(4);
+        // Arrives on the right, and is noticed in the same tick as the attacker turns left.
+        rig.Right.GetParent<Node2D>().Position = new Vector2(50, 0);
+        await t.Physics(1);
+        rig.Sprite.FlipH = true;
+        await t.Physics(5);
+        t.Equal((10, 9), (rig.Right.Current, rig.Left.Current), "only the new side");
+    }
+
+    // Art drawn facing left is often flipped in the editor, with the box placed to match.
+    public static async Task FlipWithKeepsTheScenesPlacement(TestContext t)
+    {
+        var rig = Turning(t, flipped: true);
+        await t.Physics(4);
+        t.Equal(new Vector2(40, 0), rig.Box.Position, "as placed");
+        rig.Sprite.FlipH = false;
+        await t.Physics(2);
+        t.Equal(new Vector2(-40, 0), rig.Box.Position, "turned");
+    }
+
+    public static async Task FlipMirrorsRotationAndPolygons(TestContext t)
+    {
+        var body = t.Add(new Node2D());
+        var sprite = t.Add(new AnimatedSprite2D(), body);
+        var box = new CombatHitbox { Position = new Vector2(10, 5), Rotation = 0.5f, FlipWith = sprite };
+        var polygon = new CollisionPolygon2D { Position = new Vector2(3, 0), Rotation = 0.2f, Polygon = new[] { Vector2.Zero, new Vector2(30, 0), new Vector2(0, 9) } };
+        box.AddChild(polygon);
+        t.Add(box, body);
+        await t.Physics(2);
+        Vector2 tip = polygon.GlobalTransform * polygon.Polygon[1];
+        sprite.FlipH = true;
+        await t.Physics(2);
+        Vector2 turned = polygon.GlobalTransform * polygon.Polygon[1];
+        t.Check(turned.DistanceTo(new Vector2(-tip.X, tip.Y)) < 0.01f, $"{tip} became {turned}");
+    }
+
+    public static async Task AttackChoosesItsShape(TestContext t)
+    {
+        var body = t.Add(new CharacterBody2D());
+        var box = new CombatHitbox();
+        CollisionShape2D near = TestContext.Box(), far = TestContext.Box();
+        near.Name = "Near";
+        far.Name = "Far";
+        far.Position = new Vector2(100, 0);
+        far.Disabled = true;
+        box.AddChild(near);
+        box.AddChild(far);
+        t.Add(box, body);
+        CombatHealth atNear = t.Target().Health, atFar = t.Target(new Vector2(100, 0)).Health;
+        Vector2 position = default;
+        box.HitLanded += hit => position = hit.Position;
+        await t.Physics(4);
+
+        async Task Hit(StringName shape, int nearHp, int farHp, string what)
+        {
+            box.Activate(new CombatAttack { HitboxShape = shape });
+            await t.Physics(4);
+            box.Deactivate();
+            t.Equal((nearHp, farHp), (atNear.Current, atFar.Current), what);
+        }
+
+        await Hit("", 9, 10, "as in the scene");
+        await Hit("Far", 9, 9, "only far");
+        t.Equal(new Vector2(100, 0), position, "the hit is where the shape is");
+        await Hit("Near", 8, 9, "only near");
+        await Hit("Far", 8, 8, "far again");
+        await Hit("", 7, 8, "back to the scene");
+        await Hit("Typo", 6, 8, "an unknown name uses the scene");
+
+        // A script that switches shapes itself is left alone.
+        near.Disabled = true;
+        far.Disabled = false;
+        await t.Physics(2);
+        await Hit("", 6, 7, "switched by a script");
+    }
 }

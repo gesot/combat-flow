@@ -32,6 +32,12 @@ public partial class CombatAttack : Resource
 
     [ExportGroup("Hit")]
 
+    /// <summary>
+    /// Optional. Name of the collision shape under the hitbox that this attack uses, for
+    /// attacks that reach further than others. When empty, the shapes are used as set in the scene.
+    /// </summary>
+    [Export] public StringName HitboxShape { get; set; } = "";
+
     [Export] public int Damage { get; set; } = 1;
     [Export] public Vector2 Knockback { get; set; }
     [Export] public CombatKnockbackMode KnockbackMode { get; set; } = CombatKnockbackMode.SideView;

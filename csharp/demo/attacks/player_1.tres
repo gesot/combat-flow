@@ -8,6 +8,7 @@ Animation = &"attack_1"
 ActiveStart = 3
 ActiveEnd = 4
 ChainFrom = 5
+HitboxShape = &"LightShape"
 Damage = 1
 Knockback = Vector2(110, 0)
 Hitstun = 0.28
