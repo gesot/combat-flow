@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/demo_arena.gd" id="arena"]
+[ext_resource type="Script" path="res://demo/demo_sounds.gd" id="sounds"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_hitbox.gd" id="hitbox"]
+[ext_resource type="Texture2D" path="res://demo/assets/spikes.png" id="spikes_png"]
+[ext_resource type="Texture2D" path="res://demo/assets/backdrop.png" id="backdrop"]
+[ext_resource type="Resource" path="res://demo/attacks/spikes.tres" id="spike_attack"]
+[ext_resource type="PackedScene" path="res://demo/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://demo/enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://demo/dummy.tscn" id="dummy"]
+[ext_resource type="PackedScene" path="res://demo/crate.tscn" id="crate"]
+
+[sub_resource type="RectangleShape2D" id="spikes"]
+size = Vector2(84, 20)
+
+[sub_resource type="RectangleShape2D" id="Ground"]
+size = Vector2(1040, 130)
+
+[sub_resource type="RectangleShape2D" id="Platform"]
+size = Vector2(190, 18)
+
+[sub_resource type="RectangleShape2D" id="LeftWall"]
+size = Vector2(40, 900)
+
+[sub_resource type="RectangleShape2D" id="RightWall"]
+size = Vector2(40, 900)
+
+[node name="Arena" type="Node2D"]
+script = ExtResource("arena")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(480, 270)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+position = Vector2(-40, -30)
+scale = Vector2(2, 2)
+texture = ExtResource("backdrop")
+centered = false
+
+[node name="Ground" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Ground"]
+position = Vector2(480, 515)
+shape = SubResource("Ground")
+
+[node name="Platform" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Platform"]
+position = Vector2(95, 345)
+shape = SubResource("Platform")
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="LeftWall"]
+position = Vector2(-20, 150)
+shape = SubResource("LeftWall")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="RightWall"]
+position = Vector2(980, 150)
+shape = SubResource("RightWall")
+
+[node name="Crate1" parent="." instance=ExtResource("crate")]
+position = Vector2(50, 336)
+
+[node name="Crate2" parent="." instance=ExtResource("crate")]
+position = Vector2(106, 336)
+
+[node name="Crate3" parent="." instance=ExtResource("crate")]
+position = Vector2(78, 284)
+
+[node name="Dummy" parent="." instance=ExtResource("dummy")]
+position = Vector2(430, 450)
+
+[node name="Spikes" type="Area2D" parent="." node_paths=PackedStringArray("attacker")]
+position = Vector2(905, 450)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("hitbox")
+default_attack = ExtResource("spike_attack")
+attacker = NodePath("PushFrom")
+start_active = true
+rehit_interval = 0.6
+
+[node name="PushFrom" type="Marker2D" parent="Spikes"]
+position = Vector2(60, 0)
+
+[node name="Shape" type="CollisionShape2D" parent="Spikes"]
+position = Vector2(0, -12)
+shape = SubResource("spikes")
+
+[node name="Sprite" type="Sprite2D" parent="Spikes"]
+position = Vector2(0, -23)
+scale = Vector2(2, 2)
+texture = ExtResource("spikes_png")
+
+[node name="Enemy" parent="." node_paths=PackedStringArray("target") instance=ExtResource("enemy")]
+position = Vector2(760, 450)
+target = NodePath("../Player")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(300, 450)
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("sounds")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 478.0
+offset_right = 940.0
+offset_bottom = 530.0
+text = "Move  A D / arrows / stick      Jump  Space / A button      Attack  Left click / Z / J / X button
+Press attack three times for the combo. Knock the enemy into the stakes!"
+horizontal_alignment = 1
+
+[node name="Toggles" type="HBoxContainer" parent="UI"]
+offset_left = 80.0
+offset_top = 10.0
+offset_right = 880.0
+offset_bottom = 44.0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Hitstop" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "1  Hitstop"
+
+[node name="Knockback" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "2  Knockback"
+
+[node name="Buffer" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "3  Input buffer"
+
+[node name="Enemy" type="CheckButton" parent="UI/Toggles"]
+unique_name_in_owner = true
+focus_mode = 0
+button_pressed = true
+text = "4  Enemy attacks"

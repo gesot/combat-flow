@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/demo_enemy.gd" id="enemy"]
+[ext_resource type="SpriteFrames" path="res://demo/assets/enemy_frames.tres" id="frames"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_health.gd" id="health"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_hitbox.gd" id="hitbox"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_combo_controller.gd" id="combo"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_knockback.gd" id="knockback"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_flash.gd" id="flash"]
+[ext_resource type="Script" path="res://demo/demo_health_bar.gd" id="bar"]
+[ext_resource type="Script" path="res://addons/combat_flow/combat_attack.gd" id="attack"]
+[ext_resource type="Resource" path="res://demo/attacks/enemy_swing.tres" id="a1"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(30, 72)
+
+[sub_resource type="RectangleShape2D" id="swing"]
+size = Vector2(116, 110)
+
+[node name="Enemy" type="CharacterBody2D" groups=["character"]]
+collision_layer = 2
+script = ExtResource("enemy")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -36)
+shape = SubResource("body")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -80)
+scale = Vector2(2, 2)
+sprite_frames = ExtResource("frames")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+max_health = 9
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hurtbox")
+team = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -36)
+shape = SubResource("body")
+
+[node name="Hitbox" type="Area2D" parent="." node_paths=PackedStringArray("flip_with")]
+position = Vector2(58, -56)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("hitbox")
+team = 2
+flip_with = NodePath("../Sprite")
+
+[node name="Shape" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("swing")
+
+[node name="Combo" type="Node" parent="." node_paths=PackedStringArray("hitbox", "sprite")]
+script = ExtResource("combo")
+attacks = Array[ExtResource("attack")]([ExtResource("a1")])
+hitbox = NodePath("../Hitbox")
+sprite = NodePath("../Sprite")
+
+[node name="Knockback" type="Node" parent="." node_paths=PackedStringArray("combo_controller")]
+script = ExtResource("knockback")
+combo_controller = NodePath("../Combo")
+
+[node name="Flash" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("flash")
+target = NodePath("../Sprite")
+
+[node name="HealthBar" type="Node2D" parent="." node_paths=PackedStringArray("health")]
+position = Vector2(0, -106)
+script = ExtResource("bar")
+fill_color = Color(0.84, 0.28, 0.28, 1)
+health = NodePath("../Health")
